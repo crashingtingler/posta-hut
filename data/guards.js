@@ -1161,3 +1161,16 @@ window.GUARDS.push(
 for (const g of window.GUARDS) if (g.armoury && g.poses && !g.pose) g.pose = g.poses[0];
 // these editor saves are baked above; pose-edits.js skips them so they don't apply twice in the player's browser
 for (const [name, e] of Object.entries({"At Ease (right)":"2026-11-20T12:59:24.922Z","Shoulder Arms (right)":"2026-11-20T13:00:54.718Z","At Ease, Shouldered (right)":"2026-11-20T13:02:25.045Z"})) window.BAKED_SAVED.add(name + "|" + e);
+
+// ---- Player edits, eighteenth batch: Pflug right-side variant 3 (baked 2026-11-22 from Firefox stance-off-poses(11).json) ----
+window.BAKED_EDITS_18 = [
+  {"name":"Pflug (right) v1","saved":"2026-11-22T08:49:55.802Z","guard":"pflug","side":"right","addVariant":true,"pose":{"lead":"left","stance":0.64,"width":0.32,"crouch":0.13,"shift":0.11,"turn":-19,"twist":20,"lean":30,"hilt":[0.62,0.852,0.09],"blade":[-12,20],"view":150,"headTurn":-9,"headNod":1,"roll":90}},
+];
+for (const e of window.BAKED_EDITS_18) {
+  window.BAKED_SAVED.add(e.name + "|" + e.saved); // pose-edits.js skips these
+  const g = window.GUARDS.find((x) => x.id === e.guard);
+  if (!g || !e.pose) continue;
+  g.poses = g.poses || [g.pose];
+  if (e.addVariant) g.poses.push(e.pose);
+  else { g.poses[e.vi || 0] = e.pose; if (!e.vi) g.pose = g.poses[0]; }
+}

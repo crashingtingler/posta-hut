@@ -778,3 +778,5 @@ html.app .support-btn { display: none; }
 .kg-log li small { color: var(--ink-2); }
 .kg-verdict { text-align: center; font-size: 17px !important; }
 @media (max-height: 700px) { .kg-arena { height: 25dvh; min-height: 140px; } .kc-name { font-size: 14px; } .kg-pend img { height: 52px; } }
+.kg-btns .big.must { background: var(--red); border-color: var(--red); color: #fff; }
+.kg-xp { text-align: center; font-family: "Alegreya SC", serif; font-size: 20px; color: var(--gold, #b8892b); margin: 0 0 4px; }

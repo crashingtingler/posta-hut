@@ -554,6 +554,7 @@
   const myRecord = () => Object.assign({ xp: 0, streak: 0 }, players()[me()] || {});
   function saveRecord(rec) { const all = players(); all[me()] = Object.assign({}, rec, { updated: new Date().toISOString() }); store.set("players", all);
     Online.push(me(), all[me()]); } // (sent to the online Hall a moment later, when it's set up)
+  window.addXP = (n) => { const r = myRecord(); r.xp = (r.xp || 0) + n; saveRecord(r); }; // Krieg pays XP at the end of a bout
   function setPlayer(name) {
     const all = players();
     if (!all[name]) {

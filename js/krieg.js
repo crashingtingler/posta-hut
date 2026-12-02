@@ -417,7 +417,7 @@
   const techPose = (tech) => window.guardPose(ALL["krieg_" + tech], "right", 0);
   function guardPoseOf(gid) {
     const g = ALL[gid]; if (!g) return window.Fencer3D.REST;
-    return window.guardPose(g, (window.sidesUsedOf ? window.sidesUsedOf(g) : ["right"])[0], 0);
+    return window.guardPose(g, K.GUARD_SIDE[gid] || (window.sidesUsedOf ? window.sidesUsedOf(g) : ["right"])[0], 0);
   }
   function picture(side, kind, id) {
     const key = side + "|" + kind + "|" + id + "|" + G.seed;
@@ -526,19 +526,25 @@
     if (G.turn !== G.me || G.busy) return G.turn === G.ai ? `${G.ai.S.name} is thinking…` : "";
     if (G.withdrawing === G.ai) return "They withdraw. Chase them with Nachreisen, or let them go.";
     if (G.me.over) return "You are overextended: take a guard to recover.";
+    if (G.pending && stuck()) return "Nothing in hand answers it and your parry is spent: take the hit.";
     if (G.pending) return G.pending.broken ? "Broken! Answer with a card naming that strike, void, parry, or take the hit." : "Answer, void, parry, counter, or take the hit.";
     return G.punish && G.punish.against === G.ai ? `They made a ${G.punish.kind}: you may chase it, or attack, change guard or withdraw.` : "Attack, feint, change guard or withdraw.";
   }
+  // under attack with nothing left to do (no card plays, parry spent): only taking the hit remains
+  const stuck = () => G.me.parryUsed && !G.me.hand.some((c) => playsFor(c).out.length);
   function renderActions() {
     const a = $("#kg-actions"), mine = G.phase === "play" && G.turn === G.me && !G.busy;
     const btns = [];
     if (mine) {
       if (G.withdrawing === G.ai) btns.push(["kg-letgo", "Let them go"]);
       else if (G.me.over) btns.push(["kg-recover", "Recover: take a guard"]);
-      else if (G.pending) { if (!G.me.parryUsed) btns.push(["kg-parry", "Parry (once)"]); btns.push(["kg-hit", "Take the hit"]); }
+      else if (G.pending) {
+        if (!G.me.parryUsed) btns.push(["kg-parry", "Parry (once)"]);
+        btns.push(["kg-hit", "Take the hit", stuck() ? "must" : ""]); // red when it's the only way on
+      }
       else { if (G.me.changes < K.MAX_CHANGES) btns.push(["kg-change", `Change guard (${K.MAX_CHANGES - G.me.changes})`]); btns.push(["kg-withdraw", "Withdraw"]); }
     }
-    a.innerHTML = `<p class="kg-prompt">${esc(G.phase === "result" ? "" : prompt())}</p><div class="kg-btns">${btns.map(([id, l]) => `<button class="big ghost" id="${id}">${esc(l)}</button>`).join("")}</div>`;
+    a.innerHTML = `<p class="kg-prompt">${esc(G.phase === "result" ? "" : prompt())}</p><div class="kg-btns">${btns.map(([id, l, cls]) => `<button class="big ${cls || "ghost"}" id="${id}">${esc(l)}</button>`).join("")}</div>`;
     const on = (id, f) => { const b = $("#" + id); if (b) b.onclick = () => { sfx("quill"); f(); }; };
     on("kg-letgo", () => letGo(G.me));
     on("kg-recover", () => openGuards("recover"));
@@ -597,15 +603,12 @@
   const closeSheet = () => $("#kg-sheet").classList.add("hidden");
   function openCard(d, side, c) {
     const school = d.school, eq = Object.entries(d.eq || {}).filter(([k]) => k !== school);
-    const from = d.from === "any" || d.answerOnly || d.line === "foot" ? [] : fromGuards(d, school);
     const end = d.line === "foot" || d.line === "feint" ? null : K.SCHOOLS[school].end[endFam(d)];
     const pl = c ? playsFor(c) : { out: [], why: "" };
     const thr = c && school === "meyer" && pl.out.some((o) => o.cut);
     const s = sheet(`<div class="kc-big kcard">${cardHTML(d, side, { full: true })}</div>
       ${eq.length ? `<p class="kc-eq"><i>In the other schools</i> ${eq.map(([k, v]) => `${esc(K.SCHOOLS[k].name)}: <b>${esc(v)}</b>`).join(" · ")}</p>` : ""}
-      ${from.length || end ? `<div class="kc-stances">${from.map((g) => `<figure><img alt="" src="${picture(side, "guard", g)}"><figcaption>${esc(gName(g))}<small>from</small></figcaption></figure>`).join("")}
-        ${end ? `<figure class="end"><img alt="" src="${picture(side, "guard", end)}"><figcaption>${esc(gName(end))}<small>ends in</small></figcaption></figure>` : ""}</div>` : ""}
-      ${thr ? `<label class="set kg-through"><input type="checkbox" id="kg-through"><span><b>Through the guards</b><small>Stop this cut in Langort instead of ${esc(gName(end))}.</small></span></label>` : ""}
+            ${thr ? `<label class="set kg-through"><input type="checkbox" id="kg-through"><span><b>Through the guards</b><small>Stop this cut in Langort instead of ${esc(gName(end))}.</small></span></label>` : ""}
       <div class="kg-sheet-btns">${pl.out.map((o, i) => `<button class="big${o.warn ? " ghost warn" : ""}" data-i="${i}">${esc(o.label)}</button>`).join("")}
       ${pl.why ? `<p class="kg-why">${esc(pl.why)}</p>` : ""}<button class="big ghost" id="kg-close">Close</button></div>`);
     s.querySelectorAll("[data-i]").forEach((b) => b.onclick = () => {
@@ -655,8 +658,10 @@
     const won = !both && me > ai;
     const stats = store.get("kriegStats", {}); const st = stats[G.me.school] = stats[G.me.school] || { won: 0, lost: 0 };
     if (won) st.won++; else st.lost++; store.set("kriegStats", stats);
+    const xp = won ? K.XP_WIN : K.XP_LOSS; if (window.addXP) window.addXP(xp);
     const plays = (k) => (G.plays[k] || []).map((x) => K.PLAYS[x].name);
     sheet(`<h2>${both ? "Both of you lose" : won ? "Victory" : "Defeat"}</h2>
+      <p class="kg-xp">+${xp.toLocaleString()} XP</p>
       <p class="kg-verdict">${both ? "Three double hits: the sources warn against striking without cover." : `${won ? "You" : G.ai.S.name} won the bout ${Math.max(me, ai)}–${Math.min(me, ai)}.`}</p>
       <h3 class="setup-h">Exchanges</h3>
       <ol class="kg-log plain">${G.timeline.map((t) => `<li class="${t.double ? "dbl" : t.winner === "me" ? "win" : t.winner ? "loss" : ""}"><b>${t.ex}.</b> ${esc(t.text)}${t.parts.length ? ` <small>(${t.parts.map(esc).join(" · ")})</small>` : ""} <small>${t.score[0]}–${t.score[1]}</small></li>`).join("")}</ol>

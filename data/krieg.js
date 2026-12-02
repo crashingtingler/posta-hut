@@ -148,7 +148,7 @@
       { tech: "oberhau", n: 2, line: "desc", from: ["high", "highpoint"], answers: [], target: "upper", result: "Attack an upper opening", lesson: "A plain cut from above: honest, but easy to answer.", eq: { meyer: "Oberhau", fiore: "Fendente" } },
       { tech: "unterhau", n: 2, line: "rise", from: ["low", "middlepoint"], answers: [], target: "lower", result: "Attack a lower opening", lesson: "A rising cut from below.", eq: { meyer: "Unterhau", fiore: "Sottano" } },
       { tech: "stich", n: 2, line: "thrust", from: ["highpoint", "middlepoint"], answers: [], target: "any", result: "Attack any opening", lesson: "Thrust from the pointing guards.", eq: { fiore: "Punta" } },
-      { tech: "absetzen", n: 2, line: "thrust", from: ["highpoint", "middlepoint"], requires: ["highpoint", "middlepoint"], answers: ["thrust", "rise"], answerOnly: true, target: "upper", result: "Indes thrust, upper", lesson: "Turn his attack aside with your own thrust, landing as you deflect.", eq: { fiore: "Scambiar di Punta" } },
+      { tech: "absetzen", n: 2, line: "thrust", from: ["highpoint", "middlepoint"], requires: ["highpoint", "middlepoint"], answers: ["thrust", "rise"], target: "upper", result: "Indes thrust, upper", lesson: "Turn his attack aside with your own thrust, landing as you deflect.", eq: { fiore: "Scambiar di Punta" } },
       { tech: "durchwechseln", n: 2, line: "thrust", from: "any", answers: ["desc"], answerOnly: true, target: "upper", result: "Indes thrust to the other side", lesson: "As his blow comes for your blade, slip your point under it and thrust on the other side.", eq: { meyer: "Durchwechseln", fiore: "Colpo di Villano" } },
       { tech: "ueberlaufen", n: 1, line: "desc", from: "any", answers: [{ lower: true }], answerOnly: true, target: "upper", result: "Indes, upper", lesson: "Whoever strikes low, strike high over him: the longer reach lands first.", eq: {} },
       { tech: "nachreisen", n: 2, line: "desc", from: "any", answers: [{ punish: true }], answerOnly: true, target: "upper", result: "Indes, upper", lesson: "Strike as he winds up, changes guard or steps away.", eq: { meyer: "Nachreisen" } },
@@ -208,5 +208,7 @@
   // the default end guard family for each line (rules p. 4)
   const END_OF = { desc: "low", rise: "highpoint", horiz: "highpoint", thrust: "longpoint" };
 
-  window.KRIEG = { FAMILIES, SCHOOLS, TECH, DECKS, PLAYS, LINES, LINE_IT, LINE_DE, END_OF, WIN: 7, HAND: 5, MAX_DOUBLES: 3, MAX_CHANGES: 2 };
+  // which side's version of a Posta hut guard Krieg draws (default: the first side the guard uses, usually the right)
+  const GUARD_SIDE = { posta_di_donna: "left" };
+  window.KRIEG = { FAMILIES, GUARD_SIDE, SCHOOLS, TECH, DECKS, PLAYS, LINES, LINE_IT, LINE_DE, END_OF, WIN: 7, XP_WIN: 10000, XP_LOSS: 1500, HAND: 5, MAX_DOUBLES: 3, MAX_CHANGES: 2 };
 })();

@@ -194,6 +194,7 @@
 
 <script src="vendor/three.min.js"></script>
 <script src="data/guards.js"></script>
+<script src="data/krieg.js"></script>
 <script src="js/pose-edits.js"></script>
 <script src="js/looks.js"></script>
 <script src="js/fencer3d.js"></script>
@@ -559,7 +560,7 @@
 
   // ---------- opening guards ----------
   const sel = $("#guard");
-  for (const g of G) { const o = document.createElement("option"); o.value = g.id; o.textContent = g.armoury ? `${g.name}  (Armoury stance)` : `${g.name}  (${g.master})`; sel.appendChild(o); }
+  for (const g of G) { const o = document.createElement("option"); o.value = g.id; o.textContent = g.armoury ? `${g.name}  (Armoury stance)` : g.krieg ? `${g.name}  (Krieg card)` : `${g.name}  (${g.master})`; sel.appendChild(o); }
   sel.addEventListener("change", () => open(G.find((g) => g.id === sel.value), "right", 0));
   $("#side-right").onclick = () => open(guard, "right", vi);
   $("#side-left").onclick = () => open(guard, "left", vi);
@@ -593,8 +594,8 @@
     $("#use-right").checked = used.includes("right"); $("#use-left").checked = used.includes("left");
     $("#use-guard").checked = !guard.unused;
     // the Armoury's own stances (At Ease, Shoulder Arms) are never in the quiz: no game on/off switches for them
-    for (const id of ["use-guard", "use-right"]) $("#" + id).closest(".row").style.display = guard.armoury ? "none" : "";
-    $("#use-note").style.display = guard.armoury ? "none" : "";
+    for (const id of ["use-guard", "use-right"]) $("#" + id).closest(".row").style.display = guard.armoury || guard.krieg ? "none" : ""; // (and Krieg card strikes)
+    $("#use-note").style.display = guard.armoury || guard.krieg ? "none" : "";
     $("#use-right").disabled = $("#use-left").disabled = !!guard.unused;
     $("#use-note").textContent = guard.unused ? "This guard is not used in the game; it can still be edited here."
       : used.includes(side) ? "" : `The ${side} side is switched off: the game never asks it.`;

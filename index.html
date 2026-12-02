@@ -37,6 +37,7 @@
         <button class="mode-card" data-setup="bout"><img src="assets/ui/vignette_bout.jpg" alt=""><span class="mc-title">Bout</span><small>10 guards, speed and accuracy</small></button>
         <button class="mode-card" data-setup="survival"><img src="assets/ui/vignette_survival.jpg" alt=""><span class="mc-title">Survival</span><small>3 misses and you're out</small></button>
       </div>
+      <button class="big krieg-btn" data-go="krieg-setup"><span class="kb-title">Krieg</span><small>A longsword card duel · Liechtenauer, Meyer, Fiore</small></button>
       <div class="menu-row">
         <button class="big" data-go="salle">The Salle<small>Study every guard</small></button>
         <button class="big" data-go="hall">Hall of Masters<small>Celerity · Fortitude</small></button>
@@ -245,6 +246,41 @@
       <p class="arm-hint">Spending XP here never lowers your score in the Hall of Masters.</p>
     </div>
   </section>
+  <!-- KRIEG: the card game (js/krieg.js, data/krieg.js) -->
+  <section id="krieg-setup" class="screen">
+    <h2 class="heading">Krieg</h2>
+    <p class="setup-sub kg-sub">A duel of strikes and counter-strikes. Every answer is a cut, a thrust or a step. First to 7.</p>
+    <h3 class="setup-h">Your school</h3>
+    <div class="kg-schools" id="kg-schools"></div>
+    <h3 class="setup-h">Your opponent</h3>
+    <div class="toggle kg-foe" id="kg-foe" role="group" aria-label="Opponent's school"></div>
+    <label class="set kg-hintrow"><input type="checkbox" id="kg-hints"><span><b>Hints</b><small>Cards you can play right now glow gold.</small></span></label>
+    <p class="setup-note">You fight as your Armoury fencer.</p>
+    <div class="menu">
+      <button class="big" id="kg-begin">Draw swords</button>
+      <button class="big ghost" id="kg-rules-btn">How to play</button>
+      <button class="big ghost" data-go="title">Back</button>
+    </div>
+    <div class="sheet kg-sheet hidden" id="kg-setup-sheet"></div>
+  </section>
+  <section id="krieg" class="screen kg">
+    <header class="kg-hud">
+      <button class="icon" id="kg-quit" aria-label="Leave the bout"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4.2 5.6 C9 9.5 14 14.5 19.4 19.8 C15.6 14.2 10.8 8.8 5.6 4.2 Z M19.8 4.6 C14.5 9 9.5 14 4.6 19.4 C9.8 15.6 15 10.6 18.4 4.2 Z" fill="currentColor" stroke="currentColor" stroke-width="0.9" stroke-linejoin="round"/></svg></button>
+      <div class="kg-score"><span class="kg-sc" id="kg-me-score">0</span><span class="kg-sclab"><small>You</small><i>to 7</i><small id="kg-ai-name"></small></span><span class="kg-sc foe" id="kg-ai-score">0</span></div>
+      <span class="kg-doubles" id="kg-doubles"></span>
+      <button class="kg-mini" id="kg-log-btn">Log</button><button class="kg-mini" id="kg-help" aria-label="How to play">?</button>
+    </header>
+    <div class="kg-arena">
+      <div class="kg-side me" id="kg-side-me"><div class="kg-fig" id="kg-fig-me"></div><div class="kg-plate" id="kg-plate-me"></div></div>
+      <div class="kg-side ai" id="kg-side-ai"><div class="kg-fig" id="kg-fig-ai"></div><div class="kg-plate" id="kg-plate-ai"></div></div>
+      <span class="kg-ex" id="kg-ex"></span>
+    </div>
+    <div class="kg-table" id="kg-table"></div>
+    <div class="kg-actions" id="kg-actions"></div>
+    <div class="kg-hand" id="kg-hand"></div>
+    <p class="kg-deck" id="kg-deck"></p>
+    <div class="sheet kg-sheet hidden" id="kg-sheet"></div>
+  </section>
   <div id="arm-welcome" class="report hidden" role="dialog" aria-modal="true" aria-labelledby="arm-welcome-title">
     <div class="report-card arm-welcome">
       <h3 id="arm-welcome-title">Welcome to the Armoury</h3>
@@ -273,6 +309,7 @@
 </div>
 
 <script src="data/guards.js"></script>
+<script src="data/krieg.js"></script>
 <script src="js/pose-edits.js"></script>
 <script src="vendor/three.min.js"></script>
 <script src="js/looks.js"></script>
@@ -284,6 +321,7 @@
 <script src="js/online.js"></script>
 <script src="js/armoury.js"></script>
 <script src="js/game.js"></script>
+<script src="js/krieg.js"></script>
 <script>
 // Installable offline app: save the game on this device (only when served from a web address, not a local file)
 if ("serviceWorker" in navigator && location.protocol.startsWith("http") && !window.IS_APP) { // the Android app ships its files already

@@ -2,7 +2,7 @@
   const $ = (s) => document.querySelector(s);
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   // guards switched off in the stance editor ("Use this guard in the game") are left out entirely
-  const G = window.GUARDS.filter((g) => !g.unused && !g.armoury), T = window.TRADITIONS; // (Armoury stances are not guards to quiz on)
+  const G = window.GUARDS.filter((g) => !g.unused && !g.armoury && !g.krieg), T = window.TRADITIONS; // (Armoury stances and Krieg card strikes are not guards to quiz on)
   const byId = Object.fromEntries(G.map((g) => [g.id, g]));
   // Same guard, or listed as equivalent (e.g. Langort = Posta Longa): either answer is right.
   const sameGuard = (a, b) => a === b || (window.EQUIVALENT || []).some((grp) => grp.includes(a) && grp.includes(b));
@@ -76,7 +76,7 @@
     if (id === "settings") { const cur = document.querySelector(".screen.active"); if (cur && cur.id !== "settings" && cur.id !== "name-screen") settingsFrom = cur.id; }
     $("#vzoom").classList.add("hidden");
     // Page turn: deeper screens turn forward (from the right), going back towards the menu turns back.
-    const prev = document.querySelector(".screen.active"), depth = { title: 0, "name-screen": 0, play: 2, result: 3 };
+    const prev = document.querySelector(".screen.active"), depth = { title: 0, "name-screen": 0, play: 2, result: 3, krieg: 2 };
     const dOf = (s) => (s in depth ? depth[s] : 1);
     $$(".screen").forEach((s) => s.classList.toggle("active", s.id === id));
     const next = document.getElementById(id);
@@ -92,7 +92,9 @@
     if (id === "settings") { $("#settings-name").textContent = me() || "—"; paintOnlineRow(); }
     if (id === "setup") renderSetup();
     if (id === "armoury") Armoury.render();
+    if (id === "krieg-setup" && window.Krieg) Krieg.renderSetup();
   }
+  window.showScreen = show; // js/krieg.js moves between its screens and the menu with this
   document.addEventListener("click", (e) => {
     const go = e.target.closest("[data-go]"); if (go) { Sfx.quill(); show(go.dataset.go); }
     const su = e.target.closest("[data-setup]"); if (su) { setupMode = su.dataset.setup; Sfx.quill(); show("setup"); }

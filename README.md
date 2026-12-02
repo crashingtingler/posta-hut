@@ -8,6 +8,10 @@ manuscript plates.
 
 Masters: Johannes Liechtenauer, Fiore dei Liberi and Joachim Meyer — plus the seven sword-and-buckler wards of Royal Armouries Ms. I.33, the four rapier guards of Salvator Fabris, the sabre guards and parries of Alfred Hutton and the smallsword guards of Philibert de La Touche.
 
+## Krieg
+
+**Krieg** (title menu) is a longsword card duel against an AI master: Liechtenauer, Meyer or Fiore, each with its 30-card deck, following the rules document "Krieg: A HEMA Longsword Card Game" (Cass, 2026). You fight as your Armoury fencer. Every card shows its strike as a 3D fencer, the guards it is thrown from, what it answers and the guard it leaves you in. Card and guard data live in `data/krieg.js`; the game is `js/krieg.js`. The strikes' poses are first drafts and appear in the Guard Editor as "Krieg card" entries, so they can be reposed like any guard.
+
 ## Sources and credits
 
 - **Fiore dei Liberi**, *Fior di Battaglia* (c. 1404–10), J. Paul Getty Museum, Ms. Ludwig XV 13 — Getty Open Content (public domain).

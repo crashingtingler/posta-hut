@@ -729,6 +729,9 @@ html.app .t-support { display: none; }
 .kg-hand .kcard { position: absolute; left: 0; top: 0; transform-origin: 50% 100%; cursor: pointer; -webkit-tap-highlight-color: transparent;
   transition: transform .16s ease-out, box-shadow .16s; box-shadow: -1px 2px 5px rgba(29,23,18,.35); }
 .kg-hand.idle .kcard { cursor: default; }
+/* no use this turn: grey and dimmed, but solid so the cards beneath don't show through */
+.kg-hand .kcard.dead { filter: grayscale(1) brightness(.78) contrast(.85); }
+.kg-hand .kcard.dead.up { filter: grayscale(1) brightness(.92); } /* raised, it can still be read */
 .kg-hand .kcard.up { box-shadow: 0 8px 18px rgba(29,23,18,.45); }
 .kg-hand .kcard.legal { box-shadow: 0 0 0 2px #e4b445, -1px 2px 8px rgba(228,180,69,.8); }
 .kg-hand .kcard.legal.up { box-shadow: 0 0 0 2px #e4b445, 0 8px 18px rgba(29,23,18,.45), 0 0 14px rgba(228,180,69,.9); }

@@ -304,8 +304,31 @@
     rest(G.me); rest(G.ai);
     render();
     if (G.auto) { G.me.guard = aiGuard(G.me); G.ai.guard = aiGuard(G.ai); settle(G.me); settle(G.ai); return guardsTaken(); }
-    if (G.leader === G.me) openGuards("lead");
-    else G.timer = setTimeout(() => { G.ai.guard = aiGuard(G.ai); settle(G.ai); log(`${G.ai.S.name} takes ${gName(G.ai.guard)}.`, "guard"); render(); openGuards("follow"); }, reduced() ? 200 : 700);
+    // the player isn't asked: they take the guard with the most cards in hand to throw (see bestGuard)
+    if (G.leader === G.me) takeBestGuard("lead");
+    else G.timer = setTimeout(() => { G.ai.guard = aiGuard(G.ai); settle(G.ai); log(`${G.ai.S.name} takes ${gName(G.ai.guard)}.`, "guard"); render(); takeBestGuard("follow"); }, reduced() ? 200 : 700);
+  }
+  // The opening guard for p: the most cards in hand that can be thrown from it; ties go to the guard that lets more
+  // answer cards be used (their "needs" families), then to the school's own order of guards.
+  function bestGuard(p) {
+    const free = Object.assign({}, p, { over: false });
+    let best = null, bs = -1;
+    for (const g of Object.keys(p.S.mat)) {
+      const f = famOf(g);
+      const throws = p.hand.filter((c) => canThrow(free, c.d, g)).length;
+      const ready = p.hand.filter((c) => c.d.requires && c.d.requires.includes(f)).length;
+      const sc = throws * 10 + ready;
+      if (sc > bs) { bs = sc; best = g; }
+    }
+    return best;
+  }
+  function takeBestGuard(why) {
+    const p = G.me, g = bestGuard(p);
+    const n = p.hand.filter((c) => canThrow(Object.assign({}, p, { over: false }), c.d, g)).length;
+    p.guard = g; settle(p); sfx("quill");
+    log(`You take ${gName(g)} (${n} card${n === 1 ? "" : "s"} to throw).`, "guard");
+    if (why === "lead") { render(); G.timer = setTimeout(() => { G.ai.guard = aiGuard(G.ai); settle(G.ai); log(`${G.ai.S.name} takes ${gName(G.ai.guard)}.`, "guard"); guardsTaken(); }, reduced() ? 200 : 700); }
+    else guardsTaken();
   }
   function guardsTaken() {
     G.phase = "play"; G.turn = G.leader;
@@ -585,6 +608,8 @@
   // ---------- the hand: fanned out like held cards ----------
   // Sliding a finger (or the mouse) over the fan raises the card under it; tapping the raised card opens it.
   let raised = null; // the hand entry lifted to the top of the fan
+  // the player is the one to act now (cards are only greyed out then, not while the AI thinks or guards are taken)
+  const myMove = () => !!G && G.phase === "play" && G.turn === G.me && !G.busy;
   function renderHand() {
     const h = $("#kg-hand");
     fanSetup(h);
@@ -592,7 +617,11 @@
     if (raised && !G.me.hand.includes(raised)) raised = null;
     for (const c of G.me.hand) {
       const b = document.createElement("button"); b.className = "kcard";
-      if (opts.hints && playsFor(c).out.length) b.classList.add("legal");
+      if (opts.hints) {
+        const out = playsFor(c).out;
+        if (out.some((o) => !o.warn)) b.classList.add("legal"); // an uncovered counter (a double hit) doesn't count
+        else if (!out.length && myMove()) b.classList.add("dead"); // no use at all on this turn: greyed out
+      }
       b.innerHTML = cardHTML(c.d, "me");
       b.kcard = c;
       // pointer taps are handled on the fan; this is the keyboard (Enter / Space) path
@@ -767,13 +796,13 @@
     const s = $(where === "setup" ? "#kg-setup-sheet" : "#kg-sheet");
     s.className = "sheet kg-sheet"; s.innerHTML = `<h2>How to play Krieg</h2>
       <p>A duel of strikes and counter-strikes from Liechtenauer, Meyer and Fiore. There are no binds: every answer is a cut, a thrust or a step that defends and strikes at once. First to ${K.WIN} points wins.</p>
-      <p><b>Guards.</b> Each exchange the Leader takes a guard, then the Follower. Every guard belongs to a family (High, High point, Middle point, Long point, Low, Low rear). A card's <i>From</i> lists the guards it can be thrown from. Every strike ends in a guard (descending → Low, rising and horizontal → High point, thrusts → Long point), so where you strike decides what you can do next.</p>
+      <p><b>Guards.</b> Each exchange the Leader takes a guard, then the Follower. You take the guard with the most cards in hand to throw; use Change guard on your turn to pick another. Every guard belongs to a family (High, High point, Middle point, Long point, Low, Low rear). A card's <i>From</i> lists the guards it can be thrown from. Every strike ends in a guard (descending → Low, rising and horizontal → High point, thrusts → Long point), so where you strike decides what you can do next.</p>
       <p><b>Your turn, with no attack coming:</b> attack with a card, feint (face down, announced as another strike), change guard (twice per exchange), or withdraw.</p>
-      <p><b>When attacked:</b> answer with a card whose <i>Answers</i> include the attack's line (it strikes back at once: Indes), void with footwork (the attacker is overextended and must recover), parry once per exchange (they keep the Vor and draw a card), make an uncovered counter (a double hit: nobody scores; three doubles and you both lose), or take the hit.</p>
+      <p><b>When attacked:</b> answer with a card whose <i>Answers</i> include the attack's line (it strikes back at once: Indes), void with footwork (the attacker is overextended and must recover), parry once per exchange (they keep the Vor and draw a card), make an uncovered counter (a double hit: nobody scores; three doubles and you both lose), or take the hit. Every descending cut can also answer a thrust, beating the point aside from above.</p>
       <p><b>The breaks.</b> Zwerchhau breaks High, Krumphau High point, Schielhau Middle and Long point, Scheitelhau Low. A Broken fencer may only answer with a card naming that strike, a void or a parry.</p>
       <p><b>Scoring.</b> Upper opening 2, lower or hands 1, thrust +1. Liechtenauer: +1 if the Leader's first attack lands. Fiore: +1 when a remedy (the first answer) lands. Historical plays (Versetzen, Zwerch against Zwerch, Nachreisen, Kronhau, Prellhau rebound, Colpo di Villano, the exchange or break of the thrust, a hit at the counter-remedy) score +1.</p>
       <p><b>The remedy chain.</b> The attack, the remedy, the counter-remedy, the counter-counter-remedy: each answer goes one step deeper. A parry or void starts it again.</p>
-      <p>Tap a card to see its stances, what it answers and where it leaves you. With Hints on, cards you can play glow.</p>
+      <p>Tap a card to see its stances, what it answers and where it leaves you. With Hints on, cards you can play glow and cards with no use this turn are greyed out.</p>
       <button class="big ghost" id="kg-rules-x">Close</button>`;
     s.scrollTop = 0;
     $("#kg-rules-x").onclick = () => { sfx("quill"); s.classList.add("hidden"); };

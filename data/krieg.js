@@ -14,7 +14,7 @@
     highpoint:   { name: "High point",   launches: "Thrust (upper), Horizontal, Descending", brokenBy: "krumphau" },
     middlepoint: { name: "Middle point", launches: "Thrust, Rising",                         brokenBy: "schielhau" },
     longpoint:   { name: "Long point",   launches: "Thrust",                                 brokenBy: "schielhau" },
-    low:         { name: "Low",          launches: "Rising (Dente di Zenghiaro also thrusts)", brokenBy: "scheitelhau" },
+    low:         { name: "Low",          launches: "Rising (Alber and Dente di Zenghiaro also thrust)", brokenBy: "scheitelhau" },
     lowrear:     { name: "Low rear",     launches: "Rising, Horizontal",                     brokenBy: null },
   };
 
@@ -158,6 +158,8 @@
   // line: desc | rise | horiz | thrust | feint | foot
   // from: guard families the card can be thrown from as an attack ("any" = any guard); fromGuards: single guards that also may
   // requires: families your guard must be in to answer with it
+  //   (house rule, 2026-12-03: Fendente answers a Descending blow from a High guard, as two fendenti cross at the middle of the
+  //   swords in Fiore's zogho largo; the rulebook has it answer only from Posta di Donna)
   // answers: what the card answers — lines; or a special { lower: true } (any attack at a lower opening), { punish: true }
   //   (a guard change, an overextended recovery or a withdrawal), { donna: [...] } (those lines, only from Posta di Donna),
   //   { thrustFrom: [...] } (a thrust while the attacker's guard is in those families)
@@ -184,7 +186,7 @@
       card(MASTER_CUTS.scheitelhau, { n: 3 }),
       { tech: "oberhau", n: 2, line: "desc", from: ["high", "highpoint"], answers: [], target: "upper", result: "Attack an upper opening", lesson: "A plain cut from above: honest, but easy to answer.", eq: { meyer: "Oberhau", fiore: "Fendente" } },
       { tech: "unterhau", n: 2, line: "rise", from: ["low", "middlepoint"], answers: [], target: "lower", result: "Attack a lower opening", lesson: "A rising cut from below.", eq: { meyer: "Unterhau", fiore: "Sottano" } },
-      { tech: "stich", n: 2, line: "thrust", from: ["highpoint", "middlepoint"], answers: [], target: "any", result: "Attack any opening", lesson: "Thrust from the pointing guards.", eq: { fiore: "Punta" } },
+      { tech: "stich", n: 2, line: "thrust", from: ["highpoint", "middlepoint"], fromGuards: ["alber"], answers: [], target: "any", result: "Attack any opening", lesson: "Thrust from the pointing guards, or upward out of Alber.", eq: { fiore: "Punta" } },
       { tech: "absetzen", n: 2, line: "thrust", from: ["highpoint", "middlepoint"], requires: ["highpoint", "middlepoint"], answers: ["thrust", "rise"], target: "upper", result: "Indes thrust, upper", lesson: "Turn his attack aside with your own thrust, landing as you deflect.", eq: { fiore: "Scambiar di Punta" } },
       { tech: "durchwechseln", n: 2, line: "thrust", from: "any", answers: ["desc"], answerOnly: true, target: "upper", result: "Indes thrust to the other side", lesson: "As his blow comes for your blade, slip your point under it and thrust on the other side.", eq: { meyer: "Durchwechseln", fiore: "Colpo di Villano" } },
       { tech: "ueberlaufen", n: 1, line: "desc", from: "any", answers: [{ lower: true }], answerOnly: true, target: "upper", result: "Indes, upper", lesson: "Whoever strikes low, strike high over him: the longer reach lands first.", eq: {} },
@@ -197,9 +199,10 @@
       card(MASTER_CUTS.krumphau, { n: 2, lesson: "Cross your hands and strike onto his hands." }),
       card(MASTER_CUTS.schielhau, { n: 2, lesson: "Short-edge cut against the strong striker and the long point." }),
       card(MASTER_CUTS.scheitelhau, { n: 2, lesson: "A vertical cut at full reach outruns the rising blow." }),
-      { tech: "oberhau", n: 2, line: "desc", from: ["high", "highpoint"], answers: [], target: "upper", result: "Attack an upper opening", lesson: "The basic straight cut from above.", eq: { liechtenauer: "Oberhau", fiore: "Fendente" } },
+      { tech: "oberhau", n: 1, line: "desc", from: ["high", "highpoint"], answers: [], target: "upper", result: "Attack an upper opening", lesson: "The basic straight cut from above.", eq: { liechtenauer: "Oberhau", fiore: "Fendente" } },
       { tech: "mittelhau", n: 2, line: "horiz", from: ["high", "highpoint", "lowrear"], answers: [], target: "upper", result: "Attack an upper opening", lesson: "A level cut across the body.", eq: { fiore: "Mezzano" } },
-      { tech: "unterhau", n: 2, line: "rise", from: ["low", "middlepoint", "lowrear"], answers: [], target: "lower", result: "Attack a lower opening", lesson: "The straight cut rising from below.", eq: { liechtenauer: "Unterhau", fiore: "Sottano" } },
+      { tech: "stich", n: 2, line: "thrust", from: ["highpoint", "middlepoint", "longpoint"], fromGuards: ["alber"], answers: [], target: "any", result: "Attack any opening", lesson: "Thrust from the pointing guards and Langort, or upward out of Alber.", eq: { fiore: "Punta" } },
+      { tech: "unterhau", n: 1, line: "rise", from: ["low", "middlepoint", "lowrear"], answers: [], target: "lower", result: "Attack a lower opening", lesson: "The straight cut rising from below.", eq: { liechtenauer: "Unterhau", fiore: "Sottano" } },
       { tech: "kronhau", n: 2, line: "rise", from: ["low", "middlepoint"], requires: ["low", "middlepoint"], answers: ["desc"], target: "upper", end: "highpoint", result: "Indes short-edge cut, upper. Ends High point", lesson: "Catch his high cut on your raised crossguard, then cut with the short edge.", eq: {} },
       { tech: "glitzhau", n: 2, line: "desc", from: ["high"], answers: ["desc"], target: "upper", result: "Indes, upper", lesson: "Clash into his high cut and redirect it suddenly into your strike.", eq: {} },
       { tech: "prellhau", n: 2, line: "desc", from: ["high"], answers: [], target: "upper", rebound: true, result: "Attack, upper. If answered by a cut, that answer is cancelled and the Prellhau strikes again at the opposite upper opening", lesson: "Strike his blade with the flat and let it rebound to the other side.", eq: {} },
@@ -211,7 +214,7 @@
       { tech: "nachreisen", n: 2, line: "desc", from: "any", answers: [{ punish: true }], answerOnly: true, target: "upper", result: "Indes, upper", lesson: "Strike as he winds up, changes guard or steps away.", eq: { liechtenauer: "Nachreisen" } },
     ],
     fiore: [
-      { tech: "fendente", n: 6, line: "desc", from: ["high", "highpoint"], answers: [{ donna: ["desc", "rise", "horiz"] }], target: "upper", result: "Attack or Indes, upper", lesson: "The great diagonal blow from the shoulder.", eq: { liechtenauer: "Oberhau, Zornhau", meyer: "Oberhau, Zornhau" } },
+      { tech: "fendente", n: 6, line: "desc", from: ["high", "highpoint"], answers: ["desc", { donna: ["desc", "rise", "horiz"] }], requires: ["high"], target: "upper", result: "Attack or Indes, upper", lesson: "The great diagonal blow from the shoulder.", eq: { liechtenauer: "Oberhau, Zornhau", meyer: "Oberhau, Zornhau" } },
       { tech: "sottano", n: 4, line: "rise", from: ["low", "lowrear"], answers: [{ donna: ["desc", "rise", "horiz"] }], target: "lower", result: "Attack or Indes, lower", lesson: "The rising blow, natural from the low guards.", eq: { liechtenauer: "Unterhau", meyer: "Unterhau" } },
       { tech: "mezzano", n: 3, line: "horiz", from: ["high", "highpoint", "lowrear"], answers: [{ donna: ["desc", "rise", "horiz"] }], target: "upper", result: "Attack or Indes, upper", lesson: "The level blow across the body.", eq: { liechtenauer: "Zwerchhau", meyer: "Mittelhau" } },
       { tech: "punta", n: 4, line: "thrust", from: ["highpoint", "middlepoint", "longpoint"], fromGuards: ["dente_di_zenghiaro"], answers: [], target: "any", result: "Attack any opening. From Dente di Zenghiaro it rises into the face", lesson: "The thrust is present in every guard that points at him.", eq: { liechtenauer: "Stich", meyer: "Stich" } },
@@ -247,5 +250,13 @@
 
   // which side's version of a Posta hut guard Krieg draws (default: the first side the guard uses, usually the right)
   const GUARD_SIDE = { posta_di_donna: "left" };
+  // House rule (2026-12-03, the player's call): every descending cut also answers a thrust, beating the point aside from
+  // above. Rising and horizontal cuts don't. A card's own conditions still apply (Fendente needs High).
+  for (const deck of Object.values(DECKS)) for (const c of deck) {
+    if (c.line !== "desc") continue;
+    const rest = (c.answers || []).filter((a) => a !== "thrust" && !(a && a.thrustFrom)); // a plain "thrust" covers these
+    c.answers = [...rest, "thrust"];
+  }
+
   window.KRIEG = { FAMILIES, GUARD_SIDE, SCHOOLS, TECH, DECKS, PLAYS, LINES, LINE_IT, LINE_DE, END_OF, WIN: 7, XP_WIN: 10000, XP_LOSS: 1500, HAND: 5, MAX_DOUBLES: 3, MAX_CHANGES: 2 };
 })();

@@ -117,7 +117,7 @@
       sideUse: { right: true, left: false }, plate: null, source: "", tip: t.tip, pose: t.pose, poses: [t.pose] });
   }
 
-  // ---------- the player's own strike poses (baked 2026-12-02 from stance-off-poses(2).json) ----------
+  // ---------- the player's own strike poses (baked 2026-12-02 from stance-off-poses(2).json and (3).json) ----------
   // Saved in the Guard Editor; each replaces its card's draft pose above. pose-edits.js skips these saves.
   window.BAKED_SAVED = window.BAKED_SAVED || new Set();
   const BAKED_KRIEG = [
@@ -137,6 +137,11 @@
     {"name":"Kronhau (right)","saved":"2026-12-03T06:51:59.349Z","guard":"krieg_kronhau","side":"right","vi":0,"pose":{"lead":"left","stance":1,"width":0.28,"crouch":0.15,"shift":0.08,"turn":20,"twist":-10,"lean":6,"hilt":[0.51,1.66,0.03],"blade":[-5,78],"roll":90,"footRFwd":0.06}},
     {"name":"Glitzhau (right)","saved":"2026-12-03T06:59:44.977Z","guard":"krieg_glitzhau","side":"right","vi":0,"pose":{"lead":"right","stance":1.05,"width":0.3,"crouch":0.14,"shift":0.37,"turn":-10,"twist":-10,"lean":12,"hilt":[1.07,1.427,0.002],"blade":[37,5],"roll":90,"view":150,"footLFwd":0.63,"footLSide":0.25,"elbowL":82,"headTurn":33}},
     {"name":"Prellhau (right)","saved":"2026-12-03T07:03:44.734Z","guard":"krieg_prellhau","side":"right","vi":0,"pose":{"lead":"right","stance":1.05,"width":0.3,"crouch":0.2,"shift":0.1,"turn":-15,"twist":-21,"lean":12,"hilt":[0.82,1.257,-0.124],"blade":[-1,-2],"roll":-180,"view":150}},
+    {"name":"Kniechelhau (right)","saved":"2026-12-03T07:13:53.455Z","guard":"krieg_kniechelhau","side":"right","vi":0,"pose":{"lead":"right","stance":1,"width":0.3,"crouch":0.18,"shift":0.08,"turn":-40,"twist":-10,"lean":10,"hilt":[0.68,1.5,-0.217],"blade":[8,-12],"roll":90,"poleR":[1,-0.3,0.4],"elbowR":63,"elbowL":77,"sideLean":0,"headTurn":0,"headNod":0,"headLean":0,"kneeR":0,"kneeL":0,"footLFwd":0,"footRFwd":0,"footLSide":0,"footRSide":0,"footLTurn":0,"footRTurn":0,"handB":0.25}},
+    {"name":"Sturzhau (right)","saved":"2026-12-03T07:16:04.394Z","guard":"krieg_sturzhau","side":"right","vi":0,"pose":{"lead":"right","stance":1,"width":0.3,"crouch":0.08,"shift":0.2,"turn":-40,"twist":-10,"lean":10,"hilt":[0.79,1.57,-0.22],"blade":[8,-25],"roll":-180,"poleR":[1,-0.3,0.4],"elbowR":63,"elbowL":77,"sideLean":0,"headTurn":0,"headNod":0,"headLean":0,"kneeR":0,"kneeL":0,"footLFwd":0.42,"footRFwd":0.1,"footLSide":0,"footRSide":0,"footLTurn":0,"footRTurn":0}},
+    {"name":"Blendhau (right)","saved":"2026-12-03T07:22:12.369Z","guard":"krieg_blendhau","side":"right","vi":0,"pose":{"lead":"right","stance":1,"width":0.3,"crouch":0.2,"shift":0.08,"turn":-25,"twist":-10,"lean":10,"hilt":[0.7,1.27,-0.24],"blade":[4,10],"roll":76,"view":150,"elbowR":76,"elbowL":-27}},
+    {"name":"Wechselhau (right)","saved":"2026-12-03T07:24:00.643Z","guard":"krieg_wechselhau","side":"right","vi":0,"pose":{"lead":"left","stance":1,"width":0.32,"crouch":0.2,"shift":0.05,"turn":30,"twist":5,"lean":4,"hilt":[0.183,1.707,0.12],"blade":[180,36],"roll":9,"elbowL":49}},
+    {"name":"Fendente (right)","saved":"2026-12-03T07:24:27.989Z","guard":"krieg_fendente","side":"right","vi":0,"pose":{"lead":"right","stance":1.15,"width":0.3,"crouch":0.22,"shift":0.15,"turn":-15,"twist":-15,"lean":18,"hilt":[0.894,1.052,-0.109],"blade":[-1,12],"roll":40,"view":150}},
   ];
   for (const e of BAKED_KRIEG) {
     window.BAKED_SAVED.add(e.name + "|" + e.saved);

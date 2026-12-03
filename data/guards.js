@@ -1187,3 +1187,18 @@ for (const e of window.BAKED_EDITS_19) {
   if (e.addVariant) g.poses.push(e.pose);
   else { g.poses[e.vi || 0] = e.pose; if (!e.vi) g.pose = g.poses[0]; }
 }
+
+// ---- Player edits, twentieth batch: Eisenport (right) v1 (baked 2026-12-02 from stance-off-poses(3).json) ----
+window.BAKED_EDITS_20 = [
+  {"name":"Eisenport (right) v1","saved":"2026-12-03T07:10:44.204Z","guard":"eisenport","side":"right","vi":0,"pose":{"lead":"right","stance":1.05,"width":0.32,"crouch":0.18,"shift":0.1,"turn":-10,"twist":20,"lean":25,"hilt":[0.687,0.915,0.074],"blade":[0,28],"footLFwd":0.13}},
+];
+for (const e of window.BAKED_EDITS_20) {
+  window.BAKED_SAVED.add(e.name + "|" + e.saved); // pose-edits.js skips these
+  const g = window.GUARDS.find((x) => x.id === e.guard);
+  if (!g || !e.pose) continue;
+  g.poses = g.poses || [g.pose];
+  if (e.addVariant) g.poses.push(e.pose);
+  else if (e.side === "left") {
+    if (g.sides && g.sides.left) { (g.leftPoses = g.leftPoses || {})[e.vi || 0] = e.pose; if (!e.vi) g.sides.left.pose = e.pose; }
+  } else { g.poses[e.vi || 0] = e.pose; if (!e.vi) g.pose = g.poses[0]; }
+}

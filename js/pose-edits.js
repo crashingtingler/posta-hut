@@ -17,6 +17,8 @@ window.PoseEdits = (function () {
       leftPoses: clone(g.leftPoses || {}),
       manuscript: g.manuscript ? clone(g.manuscript) : null,
       leftManuscript: g.sides && g.sides.left && g.sides.left.manuscript ? clone(g.sides.left.manuscript) : null,
+      tip: g.tip || "",
+      leftTip: (g.sides && g.sides.left && g.sides.left.tip) || "",
     };
   }
 
@@ -34,6 +36,15 @@ window.PoseEdits = (function () {
       // a guard switched off in the editor is never used in the game
       const ug = window.GUARDS.find((x) => x.id === e.guard);
       if (ug) ug.unused = !e.used;
+      continue;
+    }
+    if (e.kind === "tip") {
+      // a description edited in the editor: side "left" is the left side's own text, otherwise the guard's own
+      const tg = window.GUARDS.find((x) => x.id === e.guard);
+      if (tg && typeof e.tip === "string") {
+        if (e.side === "left") { tg.sides = tg.sides || {}; tg.sides.left = tg.sides.left || {}; tg.sides.left.tip = e.tip; }
+        else tg.tip = e.tip;
+      }
       continue;
     }
     if (e.kind === "sides") {

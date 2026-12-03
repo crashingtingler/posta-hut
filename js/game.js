@@ -221,6 +221,49 @@
     $("#rank-xp").textContent = xp.toLocaleString() + " XP" + (next ? " / " + next[0].toLocaleString() : "");
     $("#xp-fill").style.width = (next ? ((xp - r[0]) / (next[0] - r[0])) * 100 : 100) + "%";
     $("#best-streak").textContent = myRecord().streak;
+    renderPlate();
+  }
+  // The title's frontispiece: your Armoury fencer (left) faces a master (right), each in a guard, and they move to a
+  // new pair of guards every few seconds. Both cameras are locked to one frame (the reach of Langort), so the two
+  // stand at the same size on the same ground whatever they hold.
+  const PLATE_PAIRS = [["vom_tag", "pflug"], ["ochs", "alber"], ["pflug", "vom_tag"], ["zornhut", "langort"], ["alber", "ochs"],
+    ["posta_di_donna", "posta_breve"], ["posta_di_finestra", "tutta_porta_di_ferro"]]
+    .filter((p) => p.every((id) => window.GUARDS.some((x) => x.id === id)));
+  let plateFigs = null, plateAt = Math.floor(Math.random() * PLATE_PAIRS.length), plateTimer = 0;
+  const plateGuard = (id) => window.GUARDS.find((x) => x.id === id);
+  function plateStand(animate) {
+    const [a, b] = PLATE_PAIRS[plateAt % PLATE_PAIRS.length].map(plateGuard), [mine, foe] = plateFigs;
+    const pa = window.guardPose(a, "right", 0), pb = window.guardPose(b, "right", 0);
+    if (animate) { mine.animateTo(pa, 700); foe.animateTo(pb, 700); } else { mine.set(pa); foe.set(pb); mine.render(); foe.render(); }
+    $("#t-guard-me").textContent = a.name; $("#t-guard-foe").textContent = b.name;
+  }
+  // Pull the cameras back on a short plate (a small phone), so a sword held high and the feet both stay in the picture:
+  // Langort's frame is about 2.1 m wide and 1.75 m tall, and the plate should show about 2.75 m of height.
+  function plateFit() {
+    const plate = $(".t-plate"), w = plate.offsetWidth * 0.78, h = plate.offsetHeight; if (!plateFigs || !w || !h) return;
+    const zoom = Math.min(1.02, Math.max(2.1 * h / w, 1.75) / 2.75);
+    for (const f of plateFigs) { f.setZoom(zoom, 0.16); f.render(); }
+    plate.classList.toggle("short", h < 230);
+  }
+  function renderPlate() {
+    if (!PLATE_PAIRS.length) return;
+    if (!plateFigs) {
+      plateFigs = [Fencer3D.makeFigure($(".t-fig.me"), "#a3261d"), Fencer3D.makeFigure($(".t-fig.foe"), "#1f4e8c")];
+      const frame = window.guardPose(plateGuard("langort") || plateGuard(PLATE_PAIRS[0][0]), "right", 0);
+      for (const f of plateFigs) { f.lockFrame(frame); f.setView(24); }
+      if (window.ResizeObserver) new ResizeObserver(plateFit).observe($(".t-plate"));
+    }
+    plateFit();
+    const [mine, foe] = plateFigs;
+    try { Armoury.showFencer(mine, myRecord()); } catch (e) { Armoury.showFencer(mine, {}); } // dressed as in your Armoury
+    foe.setSword(null); foe.setAccent("#1f4e8c"); foe.setLook(window.Looks.randomLook(Math.random() < 0.5 ? "german" : "italian"));
+    plateStand(false);
+    clearInterval(plateTimer);
+    if (!settings.reducedMotion) plateTimer = setInterval(() => {
+      if (!$("#title").classList.contains("active")) return clearInterval(plateTimer); // left the title: stop until the next visit
+      if (document.hidden) return;
+      plateAt++; plateStand(true);
+    }, 6000);
   }
 
   // ---------- play ----------

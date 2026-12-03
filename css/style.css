@@ -39,7 +39,6 @@ button { font-family: inherit; color: inherit; cursor: pointer; }
 #rank-xp { font-size: 13px; color: var(--ink-2); }
 .xpbar { flex-basis: 100%; height: 3px; margin-top: 3px; background: rgba(0,0,0,.1); border-radius: 3px; overflow: hidden; }
 .xpbar i { display: block; height: 100%; background: var(--red); }
-.best { text-align: center; margin: 10px 0; }
 .toggle { display: flex; gap: 0; margin: 6px 0; border: 1.5px solid var(--ink-2); border-radius: 6px; overflow: hidden; }
 .toggle button { flex: 1; border: 0; background: transparent; padding: 9px 4px; font-size: 16px; min-height: 40px; }
 .toggle button + button { border-left: 1.5px solid var(--ink-2); }
@@ -163,8 +162,6 @@ button { font-family: inherit; color: inherit; cursor: pointer; }
 .seal-ico { display: inline-block; width: 22px; height: 22px; vertical-align: -4px; margin-right: 6px; border-radius: 50%;
   background: radial-gradient(circle at 35% 35%, #f1d488, var(--gold) 55%, #7d5a14);
   box-shadow: 0 0 0 2px rgba(125,90,20,.35); }
-.support-btn { border-color: var(--gold); box-shadow: 2px 3px 0 #7d5a14; flex-direction: column; }
-.support-btn small { margin-top: 2px; }
 .support-intro { font-size: 17px; line-height: 1.35; margin: 10px 0; }
 .test-banner { text-align: center; font-size: 13px; letter-spacing: 1px; text-transform: uppercase; color: var(--parch);
   background: var(--red); border-radius: 4px; padding: 4px; margin: 0 0 8px; }
@@ -292,22 +289,17 @@ button { font-family: inherit; color: inherit; cursor: pointer; }
 }
 .big.ghost { border: 1.5px solid var(--ink-2); background: transparent; box-shadow: none; }
 .big.ghost:active { background: rgba(29,23,18,.08); }
-.support-btn { border: 3px double #8a6418; background: linear-gradient(180deg, #fbf1d6 0%, #efdcaa 100%);
-  box-shadow: inset 0 0 0 1px rgba(255,250,235,.7), 0 2px 0 rgba(125,90,20,.45); }
 /* drop cap: the first letter of a menu label in red blackletter, like Meyer's chapter openings */
 .lbl { display: block; }
 .lbl::first-letter, .mc-title::first-letter { color: var(--red); font-family: var(--black); font-size: 1.32em; line-height: .8; margin-right: 1px; }
 
-/* home menu: picture cards for the two game modes, a row of two, then Support full width */
-.mode-row, .menu-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+/* home menu: picture cards for the three ways to fight */
+.mode-row { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
 .mode-card { display: flex; flex-direction: column; align-items: stretch; padding: 4px 4px 8px; text-align: center; color: var(--ink); }
 .mode-card img { display: block; width: 100%; height: 96px; object-fit: cover; object-position: 50% 30%;
   border: 1px solid rgba(29,23,18,.45); mix-blend-mode: multiply; }
 .mode-card .mc-title { display: block; font-size: 23px; margin-top: 6px; }
 .mode-card small { display: block; font-size: 12.5px; color: var(--ink-2); font-style: italic; line-height: 1.2; padding: 0 2px; }
-.menu-row .big { font-size: 19px; min-height: 58px; padding: 6px 4px; }
-.menu-row .big small { font-size: 12.5px; }
-.support-btn { min-height: 66px; }
 
 /* master medallions (setup screen) */
 .masters { gap: 8px; }
@@ -503,7 +495,7 @@ button { font-family: inherit; color: inherit; cursor: pointer; }
 /* Android app build (html.app, set by tools/build-app.sh): the guard editor isn't shipped there */
 html.app .hammer { display: none; }
 /* ...and no tip jar until Google Play Billing is wired up (a store app may not take tips through an outside page) */
-html.app .support-btn { display: none; }
+html.app .t-support { display: none; }
 /* Setup: "No timer" under the difficulty cards */
 .set.untimed { margin: 8px 0 0; padding: 8px 12px; align-items: center; cursor: pointer; }
 .set.untimed input { margin-top: 0; }
@@ -552,7 +544,6 @@ html.app .support-btn { display: none; }
 
 /* ---------- The Armoury ---------- */
 /* the fencer stays on screen at the top; only the list of things below scrolls */
-.armoury-btn { min-height: 58px; }
 #armoury.screen { overflow: hidden; padding-bottom: 0; }
 .arm-top { flex-shrink: 0; }
 .arm-head { display: flex; align-items: center; gap: 8px; }
@@ -633,9 +624,6 @@ html.app .support-btn { display: none; }
 .hall-row:hover td, .hall-row:active td { background-color: rgba(29,23,18,.06); }
 
 /* ---------- Krieg: the card game (js/krieg.js) ---------- */
-.krieg-btn { min-height: 62px; border: 2px solid var(--red); box-shadow: 2px 3px 0 #6e1a13; margin-top: 2px;
-  background: linear-gradient(180deg, rgba(255,250,235,.7), rgba(163,38,29,.08)); }
-.krieg-btn .kb-title { font-family: var(--black); font-size: 30px; line-height: 1; color: var(--red); letter-spacing: .02em; }
 .kg-sub { margin-bottom: 4px; }
 .kg-schools { display: flex; flex-direction: column; gap: 8px; }
 .kg-school { display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; text-align: left; padding: 10px 12px; border-radius: 8px;
@@ -780,3 +768,59 @@ html.app .support-btn { display: none; }
 @media (max-height: 700px) { .kg-arena { height: 25dvh; min-height: 140px; } .kc-name { font-size: 14px; } .kg-pend img { height: 52px; } }
 .kg-btns .big.must { background: var(--red); border-color: var(--red); color: #fff; }
 .kg-xp { text-align: center; font-family: "Alegreya SC", serif; font-size: 20px; color: var(--gold, #b8892b); margin: 0 0 4px; }
+
+/* ---------- Title screen: frontispiece, rank ribbon, three ways to fight, a dock ---------- */
+#title { padding: max(8px, env(safe-area-inset-top)) 14px 0; }
+#title .logo-img { margin: 0; }
+#title .logo-img img { width: min(176px, 46vw); }
+#title .sub { margin: -2px 0 8px; font-size: 15px; }
+/* the frontispiece: a framed plate with your fencer (left) facing a master (right) */
+#title .t-plate { position: relative; flex: 1 1 0; min-height: 170px; max-height: 360px; overflow: hidden;
+  border: 1.5px solid var(--ink); border-radius: 5px; outline: 1px solid var(--ink-2); outline-offset: 3px; margin: 4px 4px 0;
+  background:
+    linear-gradient(180deg, transparent 0 70%, rgba(122,84,34,.20) 70%, rgba(122,84,34,.08) 100%),
+    radial-gradient(ellipse at 50% 38%, #fbf4de 0%, #eedfb9 78%, #e2cf9f 100%); }
+.t-plate::before { content: ""; position: absolute; left: 0; right: 0; top: 70%; height: 1px; background: rgba(74,60,44,.55); }
+.t-plate::after { content: ""; position: absolute; inset: 0; pointer-events: none; box-shadow: inset 0 0 26px rgba(90,60,20,.28); }
+.t-fig { position: absolute; top: 0; bottom: 0; width: 78%; padding: 0; border: 0; background: none; }
+.t-fig canvas { width: 100% !important; height: 100% !important; display: block; }
+.t-fig.me { left: 1%; } .t-fig.foe { right: 0; pointer-events: none; }
+.t-fig.foe canvas { transform: scaleX(-1); } /* the master faces you */
+.t-cap { position: absolute; left: 0; right: 0; bottom: 21px; z-index: 1; margin: 0; display: flex; justify-content: center; align-items: baseline; gap: 8px;
+  font-family: "Alegreya SC", var(--body); font-size: 13px; letter-spacing: .04em; color: var(--ink-2); pointer-events: none; }
+.t-cap i { font-family: var(--body); font-size: 12.5px; }
+#t-guard-me { color: var(--red); } #t-guard-foe { color: var(--blue); }
+.t-plate.short .t-cap { bottom: auto; top: 7px; left: 10px; right: 60px; justify-content: flex-start; font-size: 12px; white-space: nowrap; overflow: hidden; } /* small phones: the names go up out of the way */
+/* best streak, as a wax seal in the plate's corner */
+.t-seal { position: absolute; top: 8px; right: 8px; width: 46px; height: 46px; border-radius: 50%; display: flex; flex-direction: column;
+  align-items: center; justify-content: center; color: #f6e7c8; transform: rotate(8deg); pointer-events: none;
+  background: radial-gradient(circle at 36% 30%, #c8443a, #8f1f17 62%, #6e1711); box-shadow: 0 0 0 2px rgba(110,23,17,.35), 1px 2px 3px rgba(0,0,0,.35); }
+.t-seal b { font-family: var(--black); font-weight: 400; font-size: 21px; line-height: .9; }
+.t-seal small { font-size: 8.5px; letter-spacing: .08em; text-transform: uppercase; line-height: 1; }
+/* rank: a dark ribbon laid over the plate's foot */
+#title .rank-card { position: relative; z-index: 2; margin: -15px 22px 0; padding: 5px 14px 7px; border: 1px solid #0d0a07; border-radius: 3px;
+  background: linear-gradient(180deg, #2a2119, #1d1712); color: var(--parch); box-shadow: 0 2px 0 rgba(0,0,0,.35), inset 0 0 0 1px rgba(184,137,43,.55); }
+#title #rank-name { color: #e2b955; }
+#title #rank-xp { color: #cdbd9b; }
+#title .xpbar { background: rgba(255,255,255,.16); margin-top: 4px; }
+#title .xpbar i { background: linear-gradient(90deg, #b8892b, #e9c466); }
+/* "Take the field" */
+.t-head { display: flex; align-items: center; gap: 10px; margin: 12px 6px 6px; font-family: var(--black); font-size: 19px; color: var(--red); line-height: 1; }
+.t-head::before, .t-head::after { content: ""; flex: 1; height: 1px; background: linear-gradient(90deg, transparent, rgba(122,25,18,.6), transparent); }
+#title .menu { margin: 0 0 10px; gap: 0; }
+#title .mode-card { padding: 3px 3px 7px; }
+#title .mode-card img { height: 74px; }
+#title .mode-card .mc-title { font-size: 20px; margin-top: 4px; }
+#title .mode-card small { font-size: 11.5px; min-height: 2.4em; }
+#title .krieg-card { border-color: var(--red); box-shadow: 2px 3px 0 #6e1a13; }
+#title .krieg-card img { object-position: 50% 50%; mix-blend-mode: normal; }
+.krieg-card .mc-title { color: var(--red); font-family: var(--black); }
+/* the dock: everything that isn't a fight; it stays at the foot of the screen */
+.t-dock { position: sticky; bottom: 0; z-index: 3; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; margin: auto -14px 0;
+  padding: 6px 6px max(8px, env(safe-area-inset-bottom)); border-top: 3px double var(--ink-2); background: linear-gradient(180deg, #e4d3ad, #d6c398); }
+.t-tab { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 4px 2px; border: 0; background: none; min-height: 50px;
+  font-family: "Alegreya SC", var(--body); font-size: 12.5px; line-height: 1.1; color: var(--ink); }
+.t-tab:active { background: rgba(29,23,18,.08); }
+.t-tab svg { width: 26px; height: 26px; }
+.t-tab .seal-ico { width: 24px; height: 24px; margin: 1px 0; vertical-align: 0; }
+.t-tab + .t-tab { border-left: 1px solid rgba(74,60,44,.3); }

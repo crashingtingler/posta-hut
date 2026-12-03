@@ -393,8 +393,11 @@
 
     // Auto-framing: the camera centres on, and zooms to, the extent of the current guard
     // (body, sword tip and pommel), so every pose fills the frame from any angle.
-    let fitPts = null;
+    // fig.lockFrame(pose) keeps the camera framed on that one pose instead, so the fencer stays the same size on the
+    // same ground through every guard (the title screen's two fencers); lockFrame(null) goes back to auto-framing.
+    let fitPts = null, frameLock = null;
     function framePose(p) {
+      if (frameLock) p = frameLock;
       const s = solve(p, custom), tip = s.H.clone().addScaledVector(s.d, s.sw.blade), pom = s.H.clone().addScaledVector(s.d, -s.sw.grip);
       fitPts = [s.head.clone().addScaledVector(UP, Math.max(0.16, look.hatTop || 0)), tip, pom, s.handR, s.handL, s.armR.joint, s.armL.joint,
                 s.shR, s.shL, s.legL.end, s.legR.end, s.legL.joint, s.legR.joint,
@@ -433,6 +436,7 @@
     fig.render = () => { resize(); if (w && h) renderer.render(scene, camera); };
     if (!opts.renderer && window.ResizeObserver) new ResizeObserver(() => fig.render()).observe(container);
 
+    fig.lockFrame = (p) => { frameLock = p || null; framePose(fig.pose); setCamera(); };
     fig.setZoom = (z, pan = 0) => { camZoom = z; camPan = pan; setCamera(); fig.set(fig.pose, { frame: false }); };
     fig.setView = (yawDeg) => { viewYaw = yawDeg; setCamera(); fig.set(fig.pose, { frame: false }); };
     fig.setAccent = (c) => { M.belt.color.set(c); fig.render(); };

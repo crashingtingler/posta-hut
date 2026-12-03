@@ -26,27 +26,31 @@
     <button class="gear" data-go="settings" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true"><path d="M20.04 9.94 L23.07 10.32 23.07 13.68 20.04 14.06 19.14 16.23 21.02 18.64 18.64 21.02 16.23 19.14 14.06 20.04 13.68 23.07 10.32 23.07 9.94 20.04 7.77 19.14 5.36 21.02 2.98 18.64 4.86 16.23 3.96 14.06 0.93 13.68 0.93 10.32 3.96 9.94 4.86 7.77 2.98 5.36 5.36 2.98 7.77 4.86 9.94 3.96 10.32 0.93 13.68 0.93 14.06 3.96 16.23 4.86 18.64 2.98 21.02 5.36 19.14 7.77 Z" fill="currentColor"/><circle cx="12" cy="12" r="6.3" fill="none" stroke="#efe2c4" stroke-width="0.8"/><g stroke="#efe2c4" stroke-width="0.55"><line x1="15.50" y1="12.00" x2="17.00" y2="12.00"/><line x1="15.03" y1="13.75" x2="16.33" y2="14.50"/><line x1="13.75" y1="15.03" x2="14.50" y2="16.33"/><line x1="12.00" y1="15.50" x2="12.00" y2="17.00"/><line x1="10.25" y1="15.03" x2="9.50" y2="16.33"/><line x1="8.97" y1="13.75" x2="7.67" y2="14.50"/><line x1="8.50" y1="12.00" x2="7.00" y2="12.00"/><line x1="8.97" y1="10.25" x2="7.67" y2="9.50"/><line x1="10.25" y1="8.97" x2="9.50" y2="7.67"/><line x1="12.00" y1="8.50" x2="12.00" y2="7.00"/><line x1="13.75" y1="8.97" x2="14.50" y2="7.67"/><line x1="15.03" y1="10.25" x2="16.33" y2="9.50"/></g><circle cx="12" cy="12" r="2.4" fill="#efe2c4"/></svg></button>
     <h1 class="logo logo-img"><img src="assets/logo/logo.png" srcset="assets/logo/logo.png 1x, assets/logo/logo@2x.png 2x" alt="Posta hut"></h1>
     <p class="sub">Seize the Vor, Strike with Presteza</p>
+    <!-- the frontispiece: your Armoury fencer facing a master, each in a guard (js/game.js, renderPlate) -->
+    <div class="t-plate">
+      <button class="t-fig me" data-go="armoury" aria-label="Your fencer: open the Armoury"></button>
+      <div class="t-fig foe" aria-hidden="true"></div>
+      <span class="t-seal" title="Best streak"><b id="best-streak">0</b><small>streak</small></span>
+      <p class="t-cap"><span id="t-guard-me"></span><i>against</i><span id="t-guard-foe"></span></p>
+    </div>
     <div class="rank-card"><span><span id="player-name" class="pname"></span> <span id="rank-name">Scholar</span></span><span id="rank-xp">0 XP</span>
       <div class="xpbar"><i id="xp-fill"></i></div></div>
-    <p class="best">Best streak: <b id="best-streak">0</b></p>
-    <p class="fleuron" aria-hidden="true"><span class="leaf"></span></p>
-
+    <p class="t-head"><span>Take the field</span></p>
 
     <div class="menu">
       <div class="mode-row">
         <button class="mode-card" data-setup="bout"><img src="assets/ui/vignette_bout.jpg" alt=""><span class="mc-title">Bout</span><small>10 guards, speed and accuracy</small></button>
         <button class="mode-card" data-setup="survival"><img src="assets/ui/vignette_survival.jpg" alt=""><span class="mc-title">Survival</span><small>3 misses and you're out</small></button>
+        <button class="mode-card krieg-card" data-go="krieg-setup"><img src="assets/ui/vignette_krieg.png" alt=""><span class="mc-title">Krieg</span><small>A longsword card duel</small></button>
       </div>
-      <button class="big krieg-btn" data-go="krieg-setup"><span class="kb-title">Krieg</span><small>A longsword card duel · Liechtenauer, Meyer, Fiore</small></button>
-      <div class="menu-row">
-        <button class="big" data-go="salle">The Salle<small>Study every guard</small></button>
-        <button class="big" data-go="hall">Hall of Masters<small>Celerity · Fortitude</small></button>
-      </div>
-      <button class="big armoury-btn" data-go="armoury">The Armoury<small>Spend XP on guards, swords and garb</small></button>
-      <button class="big support-btn" data-go="support"><span class="seal-ico" aria-hidden="true"></span>Support the Salle<small>Posta hut is free. Tips keep it sharp.</small></button>
     </div>
 
-
+    <nav class="t-dock" aria-label="More">
+      <button class="t-tab" data-go="salle"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6.2C9.6 4.5 6.3 4.2 3 5v13c3.3-.8 6.6-.5 9 1.2 2.4-1.7 5.7-2 9-1.2V5c-3.3-.8-6.6-.5-9 1.2Z M12 6.2V19.2" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M5.6 8.8c1.5-.2 2.9 0 4 .5M5.6 11.8c1.5-.2 2.9 0 4 .5M14.4 9.3c1.1-.5 2.5-.7 4-.5M14.4 12.3c1.1-.5 2.5-.7 4-.5" fill="none" stroke="currentColor" stroke-width="1"/></svg><span>The Salle</span></button>
+      <button class="t-tab" data-go="hall"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 17.5 3 7.5l4.8 4L12 5l4.2 6.5 4.8-4-1 10Z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M4.5 20h15" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="12" cy="14" r="1.3" fill="currentColor"/></svg><span>Hall of Masters</span></button>
+      <button class="t-tab" data-go="armoury"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3c3 1.8 5.5 2.3 8 2.3 0 7.2-2.3 12.2-8 15.7C6.3 17.5 4 12.5 4 5.3 6.5 5.3 9 4.8 12 3Z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M12 7v9.5M8.5 10.5h7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><span>Armoury</span></button>
+      <button class="t-tab t-support" data-go="support"><i class="seal-ico" aria-hidden="true"></i><span>Support</span></button>
+    </nav>
   </section>
 
   <!-- PLAY -->

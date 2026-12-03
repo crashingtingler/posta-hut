@@ -1174,3 +1174,16 @@ for (const e of window.BAKED_EDITS_18) {
   if (e.addVariant) g.poses.push(e.pose);
   else { g.poses[e.vi || 0] = e.pose; if (!e.vi) g.pose = g.poses[0]; }
 }
+
+// ---- Player edits, nineteenth batch: Zornhut right-side variant 2 (baked 2026-12-02 from stance-off-poses(1).json) ----
+window.BAKED_EDITS_19 = [
+  {"name":"Zornhut (right) v2","saved":"2026-12-03T05:33:48.737Z","guard":"zornhut","side":"right","addVariant":true,"pose":{"lead":"left","stance":1,"width":0.3,"crouch":0.25,"shift":-0.18,"turn":90,"twist":12,"lean":23,"hilt":[-0.452,1.262,0.036],"blade":[-38,-21],"poleL":[1,-0.5,0.3],"footRFwd":-0.03,"footRSide":0.05,"footRTurn":90,"footLTurn":-50,"sideLean":18,"elbowR":52,"elbowL":49,"roll":5,"headTurn":-14,"headNod":-14,"headLean":-6,"footLSide":0.11}},
+];
+for (const e of window.BAKED_EDITS_19) {
+  window.BAKED_SAVED.add(e.name + "|" + e.saved); // pose-edits.js skips these
+  const g = window.GUARDS.find((x) => x.id === e.guard);
+  if (!g || !e.pose) continue;
+  g.poses = g.poses || [g.pose];
+  if (e.addVariant) g.poses.push(e.pose);
+  else { g.poses[e.vi || 0] = e.pose; if (!e.vi) g.pose = g.poses[0]; }
+}

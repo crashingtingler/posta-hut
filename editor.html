@@ -81,6 +81,7 @@
     <p class="hint" id="use-note" style="margin-top:0"></p>
     <div class="row" id="variants"></div>
     <div class="row"><button id="reset">Reset to the original</button></div>
+    <div class="row"><button id="copy-pose" title="Copy this whole pose, to paste it into another guard, side or variant">Copy pose</button><button id="paste-pose" disabled title="Nothing copied yet">Paste pose</button></div>
     <div class="row" style="align-items:center"><button class="prev-stance">◀ Previous pose</button><span class="stance-pos" style="font-size:12px;white-space:nowrap"></span><button class="next-stance">Next pose ▶</button></div>
   </section>
 
@@ -566,6 +567,31 @@
   $("#side-left").onclick = () => open(guard, "left", vi);
   $("#reset").onclick = () => { pose = originalPose(guard, side, vi); refresh(true); commit(); toast("Back to the original pose (not saved yet)"); };
 
+  // ---------- copy / paste a whole pose into another guard, side or variant ----------
+  // Kept in localStorage so it survives reloads (saving a new variant reloads the page).
+  // Pasting onto the other side mirrors it, the way a left version mirrors its right one.
+  const CLIP = "so.editorClipboard";
+  const readClip = () => { try { return JSON.parse(localStorage.getItem(CLIP) || "null"); } catch (e) { return null; } };
+  function syncPaste() {
+    const c = readClip(), b = $("#paste-pose");
+    b.disabled = !(c && c.pose);
+    b.title = c && c.pose ? `Paste “${c.label}” into the pose open now (one undo step)` : "Nothing copied yet";
+  }
+  function copyPose(p, s, label) {
+    try { localStorage.setItem(CLIP, JSON.stringify({ pose: clone(p), side: s, label })); } catch (e) { toast("Couldn’t copy — browser storage is unavailable"); return; }
+    syncPaste(); toast(`Copied “${label}”`);
+  }
+  $("#copy-pose").onclick = () => copyPose(pose, side, $("#name").value.trim() || targetLabel());
+  $("#paste-pose").onclick = () => {
+    const c = readClip(); if (!c || !c.pose) return;
+    const flip = (c.side === "left") !== (side === "left");
+    pose = flip ? Fencer3D.mirrorPose(c.pose) : clone(c.pose);
+    refresh(false); commit();
+    toast(`Pasted “${c.label}”${flip ? ", mirrored for the " + side + " side" : ""}. Not saved yet`);
+  };
+  syncPaste();
+  window.addEventListener("storage", (e) => { if (e.key === CLIP) syncPaste(); }); // copied in another editor tab
+
   function targetLabel() { return `${guard.name} — ${side} side${variantsOf(guard).length > 1 ? ", variant " + (vi + 1) : ""}`; }
   // ---------- previous / next stance: every guard, variant and side in order ----------
   let loaded = null; // the pose as opened, to warn about unsaved changes
@@ -695,12 +721,14 @@
         } else if (g) open(g, e.side, e.vi || 0);
         pose = clone(e.pose); $("#name").value = name; refresh(true); commit(); toast("Opened “" + name + "”");
       };
+      const cp = e.pose ? document.createElement("button") : null;
+      if (cp) { cp.textContent = "Copy"; cp.title = "Copy this pose, to paste it into the pose open now"; cp.onclick = () => copyPose(e.pose, e.side, name); }
       const del = document.createElement("button"); del.textContent = "Delete";
       del.onclick = () => {
         if (!confirm(`Delete “${name}”?` + (g ? ` ${g.name} goes back to its original pose in the game.` : ""))) return;
         const a = E.read(); delete a[name]; E.write(a); renderSaved(); toast("Deleted");
       };
-      it.append(label, load, del); box.appendChild(it);
+      it.append(...[label, load, cp, del].filter(Boolean)); box.appendChild(it);
     }
   }
   $("#save-top").onclick = () => $("#save").click(); // the button at the top of the panel saves the same way

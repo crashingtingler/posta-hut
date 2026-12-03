@@ -699,7 +699,7 @@ html.app .t-support { display: none; }
 .kg-btns { display: flex; gap: 6px; }
 .kg-btns .big { flex: 1; min-height: 38px; font-size: 15px; padding: 4px; }
 /* the hand is fanned out like held cards (laid out in js/krieg.js): slide over it to raise a card, tap the raised one to open it */
-.kg-handwrap { flex: 1 1 auto; min-height: 160px; display: flex; align-items: flex-end; gap: 2px; }
+.kg-handwrap { position: relative; z-index: 1; /* its own layer: the raised card (z 50) and ‹ › stay under the sheets (z 5) */ flex: 1 1 auto; min-height: 160px; display: flex; align-items: flex-end; gap: 2px; }
 .kg-nav { flex: none; position: relative; width: 26px; height: 44px; padding: 0; border: 1.5px solid var(--ink-2); border-radius: 13px; background: rgba(255,250,235,.85);
   color: var(--ink); font-size: 22px; line-height: 1; font-weight: 700; box-shadow: 0 1px 0 rgba(29,23,18,.35); z-index: 60; }
 .kg-nav:disabled { opacity: .3; }

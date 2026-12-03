@@ -614,7 +614,7 @@
     if (hand[j] !== raised) { sfx("card"); raise(hand[j]); }
   }
   function syncNav() {
-    const hand = G.me.hand, i = hand.indexOf(raised), p = $("#kg-prev"), n = $("#kg-next");
+    const hand = G.me.hand, i = hand.indexOf(raised), p = $("#kg-fan-prev"), n = $("#kg-fan-next");
     if (!p) return;
     const off = !hand.length || !fanLive();
     p.disabled = off || i === 0; n.disabled = off || i === hand.length - 1;
@@ -634,7 +634,7 @@
     const cw = Math.min(W * 0.46, avail * 0.66), ch = Math.min(avail, cw / 0.62);
     // centre the fan in the space below the prompt
     const y0 = lift + ch * 0.06 + Math.max(0, (H - (lift + ch * 1.06 + drop + foot)) / 2);
-    for (const id of ["kg-prev", "kg-next"]) { const nb = $("#" + id); if (nb) nb.style.marginBottom = Math.max(0, Math.round(H - (y0 + ch / 2) - 22)) + "px"; } // level with the fan
+    for (const id of ["kg-fan-prev", "kg-fan-next"]) { const nb = $("#" + id); if (nb) nb.style.marginBottom = Math.max(0, Math.round(H - (y0 + ch / 2) - 22)) + "px"; } // level with the fan
     const ang = n > 1 ? Math.min(5, 15 / mid) : 0; // degrees between neighbouring cards
     // the outer cards' top corners lean out by ch·sin(tilt); the fan may slip under the ‹ › buttons (≈28px each side)
     const lean = ch * Math.sin((mid * ang * Math.PI) / 180);
@@ -663,8 +663,8 @@
   function fanSetup(h) {
     if (h.dataset.fan) return;
     h.dataset.fan = "1";
-    $("#kg-prev").onclick = () => stepRaised(-1);
-    $("#kg-next").onclick = () => stepRaised(1);
+    $("#kg-fan-prev").onclick = () => stepRaised(-1);
+    $("#kg-fan-next").onclick = () => stepRaised(1);
     let down = null; // the touch in progress: the card raised when it began, and whether the finger slid
     h.addEventListener("pointerdown", (e) => {
       const c = cardAt(h, e);

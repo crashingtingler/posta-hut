@@ -117,7 +117,7 @@
       sideUse: { right: true, left: false }, plate: null, source: "", tip: t.tip, pose: t.pose, poses: [t.pose] });
   }
 
-  // ---------- the player's own strike poses (baked 2026-12-02 from stance-off-poses(2).json and (3).json) ----------
+  // ---------- the player's own strike poses (baked 2026-12-02 from stance-off-poses(2), (3) and (4).json) ----------
   // Saved in the Guard Editor; each replaces its card's draft pose above. pose-edits.js skips these saves.
   window.BAKED_SAVED = window.BAKED_SAVED || new Set();
   const BAKED_KRIEG = [
@@ -142,6 +142,11 @@
     {"name":"Blendhau (right)","saved":"2026-12-03T07:22:12.369Z","guard":"krieg_blendhau","side":"right","vi":0,"pose":{"lead":"right","stance":1,"width":0.3,"crouch":0.2,"shift":0.08,"turn":-25,"twist":-10,"lean":10,"hilt":[0.7,1.27,-0.24],"blade":[4,10],"roll":76,"view":150,"elbowR":76,"elbowL":-27}},
     {"name":"Wechselhau (right)","saved":"2026-12-03T07:24:00.643Z","guard":"krieg_wechselhau","side":"right","vi":0,"pose":{"lead":"left","stance":1,"width":0.32,"crouch":0.2,"shift":0.05,"turn":30,"twist":5,"lean":4,"hilt":[0.183,1.707,0.12],"blade":[180,36],"roll":9,"elbowL":49}},
     {"name":"Fendente (right)","saved":"2026-12-03T07:24:27.989Z","guard":"krieg_fendente","side":"right","vi":0,"pose":{"lead":"right","stance":1.15,"width":0.3,"crouch":0.22,"shift":0.15,"turn":-15,"twist":-15,"lean":18,"hilt":[0.894,1.052,-0.109],"blade":[-1,12],"roll":40,"view":150}},
+    {"name":"Mezzano (right)","saved":"2026-12-03T07:30:42.831Z","guard":"krieg_mezzano","side":"right","vi":0,"pose":{"lead":"right","stance":1.05,"width":0.3,"crouch":0.2,"shift":0.1,"turn":-15,"twist":-21,"lean":12,"hilt":[0.82,1.257,-0.124],"blade":[-1,-2],"roll":-90,"view":150}},
+    {"name":"Punta (right)","saved":"2026-12-03T07:31:38.532Z","guard":"krieg_punta","side":"right","vi":0,"pose":{"lead":"left","stance":1.2,"width":0.28,"crouch":0.26,"shift":0.2,"turn":15,"twist":-30,"lean":22,"hilt":[0.88,1.2,0.04],"blade":[-4,10],"footRFwd":0.19,"roll":-180}},
+    {"name":"Colpo di Villano (right)","saved":"2026-12-03T07:32:06.985Z","guard":"krieg_colpo_di_villano","side":"right","vi":0,"pose":{"lead":"right","stance":1,"width":0.45,"crouch":0.22,"shift":0.12,"turn":-25,"twist":-10,"lean":16,"hilt":[0.78,1.2,0.05],"blade":[-8,6],"footRSide":0.25,"view":150}},
+    {"name":"Rompere di Punta (right)","saved":"2026-12-03T07:36:35.258Z","guard":"krieg_rompere_di_punta","side":"right","vi":0,"pose":{"lead":"right","stance":1.05,"width":0.3,"crouch":0.26,"shift":0.12,"turn":-10,"twist":-20,"lean":22,"hilt":[0.68,0.74,0.04],"blade":[-8,-38],"view":150,"roll":30,"headTurn":23,"headNod":1}},
+    {"name":"Passare fuora di strada (right)","saved":"2026-12-03T07:38:22.964Z","guard":"krieg_passare","side":"right","vi":0,"pose":{"lead":"left","stance":1.05,"width":0.26,"crouch":0.2,"shift":0.08,"turn":30,"twist":0,"lean":8,"hilt":[0.32,0.68,0.18],"blade":[87,-48]}},
   ];
   for (const e of BAKED_KRIEG) {
     window.BAKED_SAVED.add(e.name + "|" + e.saved);

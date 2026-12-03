@@ -698,7 +698,13 @@ html.app .t-support { display: none; }
 .kg-prompt { margin: 0 0 3px; text-align: center; font-size: 13px; color: var(--ink-2); min-height: 1.2em; }
 .kg-btns { display: flex; gap: 6px; }
 .kg-btns .big { flex: 1; min-height: 38px; font-size: 15px; padding: 4px; }
-.kg-hand { flex: 1; min-height: 0; display: flex; gap: 6px; overflow-x: auto; overflow-y: hidden; padding: 6px 2px 4px; scroll-snap-type: x proximity; }
+/* the hand is fanned out like held cards (laid out in js/krieg.js): slide over it to raise a card, tap the raised one to open it */
+.kg-handwrap { flex: 1 1 auto; min-height: 160px; display: flex; align-items: flex-end; gap: 2px; }
+.kg-nav { flex: none; position: relative; width: 26px; height: 44px; padding: 0; border: 1.5px solid var(--ink-2); border-radius: 13px; background: rgba(255,250,235,.85);
+  color: var(--ink); font-size: 22px; line-height: 1; font-weight: 700; box-shadow: 0 1px 0 rgba(29,23,18,.35); z-index: 60; }
+.kg-nav:disabled { opacity: .3; }
+.kg-nav:active:not(:disabled) { transform: translateY(1px); }
+.kg-hand { flex: 1; align-self: stretch; min-height: 0; position: relative; touch-action: none; user-select: none; -webkit-user-select: none; margin-top: 2px; }
 .kg-deck { margin: 0; text-align: center; font-size: 11px; color: var(--faded); }
 
 /* a card */
@@ -720,7 +726,14 @@ html.app .t-support { display: none; }
 .kc-any { font-style: italic; color: var(--ink-2); }
 .kc-end { font-weight: 700; }
 .kc-brk span { color: var(--red); font-weight: 700; }
-.kg-hand .kcard { max-height: 100%; }
+.kg-hand .kcard { position: absolute; left: 0; top: 0; transform-origin: 50% 100%; cursor: pointer; -webkit-tap-highlight-color: transparent;
+  transition: transform .16s ease-out, box-shadow .16s; box-shadow: -1px 2px 5px rgba(29,23,18,.35); }
+.kg-hand.idle .kcard { cursor: default; }
+.kg-hand .kcard.up { box-shadow: 0 8px 18px rgba(29,23,18,.45); }
+.kg-hand .kcard.legal { box-shadow: 0 0 0 2px #e4b445, -1px 2px 8px rgba(228,180,69,.8); }
+.kg-hand .kcard.legal.up { box-shadow: 0 0 0 2px #e4b445, 0 8px 18px rgba(29,23,18,.45), 0 0 14px rgba(228,180,69,.9); }
+.kg-hand .kcard .kc-art { max-height: none; }
+@media (prefers-reduced-motion: reduce) { .kg-hand .kcard { transition: none; } }
 .kc-big .kc-art, .kg-pick .kc-art { flex: none; max-height: none; }
 .kc-lesson { margin: 6px 8px 2px; font-style: italic; font-size: 15px; line-height: 1.3; }
 

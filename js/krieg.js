@@ -582,17 +582,109 @@
       : `${d.name} is thrown from ${fromText(d)}. You are in ${gName(p.guard)} (${famName(famOf(p.guard))}).`;
     return { out, why };
   }
+  // ---------- the hand: fanned out like held cards ----------
+  // Sliding a finger (or the mouse) over the fan raises the card under it; tapping the raised card opens it.
+  let raised = null; // the hand entry lifted to the top of the fan
   function renderHand() {
     const h = $("#kg-hand");
+    fanSetup(h);
     h.innerHTML = "";
+    if (raised && !G.me.hand.includes(raised)) raised = null;
     for (const c of G.me.hand) {
       const b = document.createElement("button"); b.className = "kcard";
       if (opts.hints && playsFor(c).out.length) b.classList.add("legal");
       b.innerHTML = cardHTML(c.d, "me");
-      b.onclick = () => { sfx("card"); openCard(c.d, "me", c); };
+      b.kcard = c;
+      // pointer taps are handled on the fan; this is the keyboard (Enter / Space) path
+      b.onclick = (e) => { if (e.detail === 0 && fanLive()) { sfx("card"); openCard(c.d, "me", c); } };
+      b.onfocus = () => raise(c);
       h.appendChild(b);
     }
+    layoutFan();
     $("#kg-deck").textContent = `Deck ${G.me.deck.length} · Discard ${G.me.discard.length}`;
+  }
+  // the fan only answers the finger once the exchange is under way (not while guards are being taken)
+  const fanLive = () => !!G && G.phase === "play";
+  function raise(c) { if (fanLive() && raised !== c) { raised = c; layoutFan(); } }
+  // the small ‹ › buttons beside the fan step the raised card along the hand
+  function stepRaised(dir) {
+    const hand = G.me.hand; if (!hand.length || !fanLive()) return;
+    const i = hand.indexOf(raised);
+    const j = i < 0 ? (dir > 0 ? 0 : hand.length - 1) : Math.max(0, Math.min(hand.length - 1, i + dir));
+    if (hand[j] !== raised) { sfx("card"); raise(hand[j]); }
+  }
+  function syncNav() {
+    const hand = G.me.hand, i = hand.indexOf(raised), p = $("#kg-prev"), n = $("#kg-next");
+    if (!p) return;
+    const off = !hand.length || !fanLive();
+    p.disabled = off || i === 0; n.disabled = off || i === hand.length - 1;
+  }
+  function layoutFan() {
+    const h = $("#kg-hand"), cards = [...h.children], n = cards.length;
+    if (!fanLive()) raised = null; // nothing stays raised outside play
+    h.classList.toggle("idle", !fanLive());
+    syncNav();
+    if (!n) return;
+    const W = h.clientWidth, H = h.clientHeight;
+    if (!W || !H) return;
+    const lift = Math.round(Math.min(30, H * 0.13)); // room above the fan for the raised card
+    const mid = (n - 1) / 2, drop = mid * mid * 2.2; // the outer cards sit a little lower, along an arc
+    const foot = 18; // the outer cards' tilted bottom corners dip below the arc
+    const avail = (H - lift - drop - foot) / 1.06; // the raised card is scaled up 6% from its foot
+    const cw = Math.min(W * 0.46, avail * 0.66), ch = Math.min(avail, cw / 0.62);
+    // centre the fan in the space below the prompt
+    const y0 = lift + ch * 0.06 + Math.max(0, (H - (lift + ch * 1.06 + drop + foot)) / 2);
+    for (const id of ["kg-prev", "kg-next"]) { const nb = $("#" + id); if (nb) nb.style.marginBottom = Math.max(0, Math.round(H - (y0 + ch / 2) - 22)) + "px"; } // level with the fan
+    const ang = n > 1 ? Math.min(5, 15 / mid) : 0; // degrees between neighbouring cards
+    // the outer cards' top corners lean out by ch·sin(tilt); the fan may slip under the ‹ › buttons (≈28px each side)
+    const lean = ch * Math.sin((mid * ang * Math.PI) / 180);
+    const dx = n > 1 ? Math.max(14, Math.min(cw * 0.68, (W + 56 - cw - 2 * lean) / (n - 1))) : 0; // overlap so the fan fits
+    cards.forEach((b, i) => {
+      const off = i - mid, up = b.kcard === raised;
+      const x = W / 2 - cw / 2 + off * dx, y = y0 + off * off * 2.2;
+      b.style.width = cw + "px"; b.style.height = ch + "px";
+      b.style.transform = up
+        ? `translate(${x}px, ${y - lift}px) rotate(${off * ang * 0.35}deg) scale(1.06)`
+        : `translate(${x}px, ${y}px) rotate(${off * ang}deg)`;
+      b.style.zIndex = up ? 50 : i + 1;
+      b.classList.toggle("up", up);
+      b.fanX = x + cw / 2; b.fanW = cw; // centre and width, for finding the card under the finger
+    });
+  }
+  function cardAt(h, e) {
+    const cards = [...h.children], r = h.getBoundingClientRect(), px = e.clientX - r.left;
+    if (!cards.length) return null;
+    const first = cards[0], last = cards[cards.length - 1];
+    if (px < first.fanX - first.fanW / 2 - 8 || px > last.fanX + last.fanW / 2 + 8) return null;
+    let best = null, bd = Infinity;
+    for (const b of cards) { const d = Math.abs(b.fanX - px); if (d < bd) { bd = d; best = b; } }
+    return best && best.kcard;
+  }
+  function fanSetup(h) {
+    if (h.dataset.fan) return;
+    h.dataset.fan = "1";
+    $("#kg-prev").onclick = () => stepRaised(-1);
+    $("#kg-next").onclick = () => stepRaised(1);
+    let down = null; // the touch in progress: the card raised when it began, and whether the finger slid
+    h.addEventListener("pointerdown", (e) => {
+      const c = cardAt(h, e);
+      down = { was: raised, x: e.clientX, y: e.clientY, moved: false };
+      try { h.setPointerCapture(e.pointerId); } catch (err) { /* not capturable */ }
+      if (c) raise(c);
+    });
+    h.addEventListener("pointermove", (e) => {
+      if (down) { if (Math.hypot(e.clientX - down.x, e.clientY - down.y) > 10) down.moved = true; }
+      else if (e.pointerType !== "mouse") return; // a mouse raises cards just by hovering
+      const c = cardAt(h, e); if (c) raise(c);
+    });
+    h.addEventListener("pointerup", (e) => {
+      const d = down; down = null;
+      if (!d || d.moved) return;
+      const c = cardAt(h, e);
+      if (c && c === d.was && fanLive()) { sfx("card"); openCard(c.d, "me", c); } // a tap on the card already on top
+    });
+    h.addEventListener("pointercancel", () => { down = null; });
+    if (window.ResizeObserver) new ResizeObserver(layoutFan).observe(h);
   }
 
   // ---------- sheets ----------

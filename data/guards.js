@@ -1202,3 +1202,21 @@ for (const e of window.BAKED_EDITS_20) {
     if (g.sides && g.sides.left) { (g.leftPoses = g.leftPoses || {})[e.vi || 0] = e.pose; if (!e.vi) g.sides.left.pose = e.pose; }
   } else { g.poses[e.vi || 0] = e.pose; if (!e.vi) g.pose = g.poses[0]; }
 }
+
+// ---- Zornhut: the player's v2 (baked in batch 19) becomes variant 1, the old variant 1 becomes variant 2 (2026-12-03) ----
+{
+  const g = window.GUARDS.find((x) => x.id === "zornhut");
+  if (g && g.poses && g.poses.length >= 2) { [g.poses[0], g.poses[1]] = [g.poses[1], g.poses[0]]; g.pose = g.poses[0]; }
+}
+
+// ---- Player edits, twenty-first batch: Nebenhut (right) v1 (baked 2026-12-03 from stance-off-poses(6).json) ----
+window.BAKED_EDITS_21 = [
+  {"name":"Nebenhut (right) v1","saved":"2026-12-03T09:48:17.466Z","guard":"nebenhut","side":"right","vi":0,"pose":{"lead":"right","stance":0.83,"width":0.41,"crouch":0.1,"shift":0.1,"turn":-10,"twist":20,"lean":25,"hilt":[0.325,0.793,0.243],"blade":[97,-39],"footLFwd":0.13,"roll":129}},
+];
+for (const e of window.BAKED_EDITS_21) {
+  window.BAKED_SAVED.add(e.name + "|" + e.saved); // pose-edits.js skips these
+  const g = window.GUARDS.find((x) => x.id === e.guard);
+  if (!g || !e.pose) continue;
+  g.poses = g.poses || [g.pose];
+  g.poses[e.vi || 0] = e.pose; if (!e.vi) g.pose = g.poses[0];
+}

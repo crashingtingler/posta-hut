@@ -239,7 +239,7 @@
       spec: { blade: 0.45, grip: 0.12, gripColor: "#7a5230", gripR: 0.016, cross: 0, pommelStyle: "cap", pommel: 0.02, bladeColor: "#c9b48a", mace: { type: "pear", at: 0.92, r: 0.04 } } },
     { id: "knobkerrie", cls: "maces", name: "Knobkerrie", note: "Southern African fighting and throwing club",
       spec: { blade: 0.55, grip: 0.1, gripColor: "#7a5230", gripR: 0.016, cross: 0, pommelStyle: "cap", pommel: 0.02, gripColor: "#5a3a22", bladeColor: "#5a3a22", mace: { type: "knob", at: 0.95, r: 0.045 } } },
-    { id: "stick", cls: "maces", single: true, name: "Stick", note: "Just a stick",
+    { id: "stick", cls: "maces", single: true, name: "Stick", note: "Brown and sticky",
       spec: { blade: 0.95, grip: 0.27, handB: 0.22, gripR: 0.017, cross: 0, pommelStyle: "none", gripColor: "#7a5230", bladeColor: "#7a5230", woodTex: true, mace: { type: "stick" } } },
     { id: "ogreclub", cls: "maces", single: true, name: "Ogre Club", note: "A sapling torn up by the roots, the knotted burl left on for the business end",
       spec: { blade: 0.95, grip: 0.25, handB: 0.25, gripR: 0.022, cross: 0, pommelStyle: "cap", pommel: 0.02, gripColor: "#7a5230", bladeColor: "#7a5230", woodTex: true, mace: { type: "ogre", r: 0.11, haft: 0.052 } } },
@@ -473,7 +473,7 @@
       zones: { torso: 1, arms: 1, legs: 1, feet: 1 }, tex: "flutes", skirt: 0.14,
       parts: { gorget: 1, ridge: 1, pauld: "milanese", couter: 0.06, poleyn: 0.05, cuffs: 1 } },
     { id: "corslet", name: "Landsknecht Corslet", note: "Half armour, 1500s · breastplate, gorget, pauldrons, tassets", color: "#9a9c99",
-      zones: { torso: 1 }, parts: { gorget: 1, ridge: 1, pauld: "round" } },
+      zones: { torso: 1 }, parts: { gorget: 1, ridge: 1, pauld: "round", tassets: 1 } },
     { id: "munition", name: "Munition Breastplate", note: "Plain infantry breast and back", color: "#9a9c99", zones: { torso: 1 }, parts: { ridge: 1 } },
     { id: "brigandine", name: "Brigandine", note: "Cloth-covered plates held by gilt rivets · 1400s", color: "#8e2b23", paint: "cloth",
       zones: { torso: 1 }, tex: "rivets", skirt: 0.14, parts: { gorget: 1 } },
@@ -492,6 +492,9 @@
     { id: "oyoroi", name: "Ō-yoroi", note: "Japanese laced lamellar armour with great shoulder plates", color: "#1d1712", lacing: "#a3261d", paint: "lacquer",
       zones: { torso: 1 }, tex: "lames", skirt: 0.26, parts: { pauld: "sode" } },
   ];
+
+  // the plate cuirasses: a shaped breast and back in place of the plain trunk
+  for (const a of ARMOURS) if (["plain", "gothic", "milanese", "maximilian", "greenwich", "henry8", "leicester", "muhlberg", "henry2", "genouilhac", "erik14", "corslet", "munition", "cuirass"].includes(a.id)) a.parts.cuirass = 1;
 
   // ---------- headwear ----------
   const HATS = [
@@ -522,7 +525,8 @@
     { id: "salakot", group: "world", paint: "cloth", name: "Salakot", note: "Filipino domed sun hat", look: { hatType: "salakot", hatColor: "#b89a6a", hatTrim: "#6b4a2c", hatTop: 0.2 } },
     { id: "kettle", group: "helm", paint: "metal", name: "Kettle Hat", note: "Chapel de fer · 1200s–1400s", look: { hatType: "kettle", hatColor: "#9a9c99", hatTop: 0.17 } },
     { id: "morion", group: "helm", paint: "metal", name: "Morion", note: "Spanish combed helmet · late 1500s", look: { hatType: "morion", hatColor: "#a7aaa8", hatTop: 0.21 } },
-    { id: "sallet", group: "helm", paint: "metal", name: "Sallet & Bevor", note: "German, c. 1480 · swept tail, eye slit", look: { helm: "sallet", faceHidden: true, hatColor: "#c9ccce", hatTop: 0.17 } },
+    { id: "sallet", group: "helm", paint: "metal", name: "Sallet & Bevor", note: "German, c. 1480 · swept tail, eye slit, a bevor at the chin", look: { helm: "sallet", faceHidden: true, hatColor: "#c9ccce", hatTop: 0.17 } },
+    { id: "salletopen", group: "helm", paint: "metal", name: "Sallet", note: "German, c. 1480 · the same sallet worn without its bevor", look: { helm: "salletopen", hatColor: "#c9ccce", hatTop: 0.17 } },
     { id: "closehelm", group: "helm", paint: "metal", name: "Close Helmet", note: "1500s · high comb, pointed visor, pierced ventail", look: { helm: "closehelm", faceHidden: true, hatColor: "#c9ccce", hatTrim: "#a7aaa8", hatTop: 0.21 } },
     { id: "greenwichhelm", group: "helm", paint: "metal", name: "Greenwich Close Helmet", note: "Greenwich, c. 1580 · blued with gilt bands, en suite with the Cumberland armour", look: { helm: "closehelm", faceHidden: true, hatColor: "#3b4a66", hatTrim: "#c9a24a", hatTop: 0.21 } },
     { id: "armetwrap", group: "helm", paint: "metal", name: "Armet with Wrapper", note: "Milanese, c. 1460–80 · a small visor and a heavy wrapper plate strapped over the lower face", look: { helm: "armetwrap", faceHidden: true, hatColor: "#c9ccce", hatTrim: "#6b4a2c", hatTop: 0.21 } },
@@ -532,7 +536,7 @@
     { id: "greathelm", group: "helm", paint: "metal", name: "Great Helm", note: "Flat-topped helm with a brass cross · 1200s", look: { helm: "greathelm", faceHidden: true, hatColor: "#9a9c99", hatTrim: "#c9a24a", hatTop: 0.17 } },
     { id: "kabuto", group: "helm", paint: "metal", name: "Kabuto", note: "Japanese helmet with gilt kuwagata horns", look: { helm: "kabuto", hatColor: "#1d1712", hatTop: 0.27 } },
     { id: "horned", group: "grotesque", paint: "metal", name: "Horned Helmet", note: "Henry VIII's gift from Maximilian I, 1512 · ram's horns, brass spectacles", look: { helm: "horned", faceHidden: true, hatColor: "#c9ccce", hatTrim: "#c9a24a", hatTop: 0.2 } },
-    { id: "hounskull", group: "grotesque", paint: "metal", name: "Hounskull Bascinet", note: "The 'pig-faced' visor · c. 1400", look: { helm: "hounskull", faceHidden: true, hatColor: "#c9ccce", hatTop: 0.17 } },
+    { id: "hounskull", group: "grotesque", paint: "metal", name: "Hounskull Bascinet", note: "The 'pig-faced' visor · c. 1400", look: { helm: "hounskull", faceHidden: true, hatColor: "#c9ccce", hatTrim: "#8f918d", hatTop: 0.2 } },
     { id: "grotesque", group: "grotesque", paint: "metal", name: "Grotesque Visor", note: "A mocking steel face with nose and moustache · German, 1500s", look: { helm: "grotesque", faceHidden: true, hatColor: "#c9ccce", hatTop: 0.17 } },
     { id: "frogmouth", group: "helm", paint: "metal", name: "Frog-mouth Helm", note: "Stechhelm, German, c. 1500 · for the joust: a wide ridged crown, the sight a gap beneath it, the narrower lower plate bolted to the breastplate", look: { helm: "frogmouth", faceHidden: true, hatColor: "#c9ccce", hatTop: 0.22 } },
     { id: "bigfootmask", group: "grotesque", paint: "cloth", name: "Bigfoot Mask", note: "Goes with the Bigfoot suit", look: { helm: "bigfoot", faceHidden: true, hatColor: "#5a3a22", hatTrim: "#3a2a1d", hatTop: 0.18 } },
@@ -604,7 +608,8 @@
   const HAIRCUT = 500;
   const slotOf = (itemId) => SLOTS[itemId.split(":")[0]];
   const valueOf = (itemId) => itemId.split(":").slice(1).join(":");
-  const isFree = (id) => FREE.has(id) || FREE_SLOTS.has(slotOf(id)) || valueOf(id) === "none";
+  // a name-locked item (Cass's Kit) costs nothing for the player it is unlocked for
+  const isFree = (id) => FREE.has(id) || FREE_SLOTS.has(slotOf(id)) || valueOf(id) === "none" || (!!LOCKED[id] && !locked(id));
   // ---------- prices ----------
   // a steady per-item wobble of a few hundred, so prices read 5,300 or 10,200 rather than round thousands
   const wobble = (id, n) => { let h = 7; for (const ch of id) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return (h % n) * 100; };
@@ -639,7 +644,7 @@
     "hat:bicorne": 1900, "hat:busby": 2600, "hat:tophat": 2100, "hat:hennin": 2400, "hat:frenchhood": 2800, "hat:veil": 1200,
     "hat:imperialcrown": 5000, "hat:crown": 4600, "hat:jingasa": 1700, "hat:turban": 1400, "hat:tagelmust": 1300, "hat:kufi": 1000,
     "hat:fez": 1100, "hat:furturban": 1600, "hat:tlingithelm": 3400, "hat:salakot": 1200, "hat:kettle": 3200, "hat:morion": 3900,
-    "hat:sallet": 4600, "hat:closehelm": 4800, "hat:greenwichhelm": 5000, "hat:armetwrap": 4900, "hat:armet": 4700,
+    "hat:sallet": 4600, "hat:salletopen": 4200, "hat:closehelm": 4800, "hat:greenwichhelm": 5000, "hat:armetwrap": 4900, "hat:armet": 4700,
     "hat:barbute": 4100, "hat:burgonet": 4300, "hat:greathelm": 4400, "hat:kabuto": 4500, "hat:horned": 5000, "hat:hounskull": 4600,
     "hat:grotesque": 4800, "hat:frogmouth": 4900, "hat:oni": 4700, "hat:bigfootmask": 20000,
     "hat:hemamask": 2000, "hat:hemaoverlay": 2000, "hat:catears": 1200, "hat:bunnyears": 1300,

@@ -90,6 +90,362 @@
   GEO.seg.translate(0, 0.5, 0); GEO.blade.translate(0, 0.5, 0); GEO.bseg.translate(0, 0.5, 0); GEO.cone.translate(0, 0.5, 0); GEO.skirt.translate(0, -0.5, 0);
   GEO.bladePar.translate(0, 0.5, 0); GEO.bladeAcute.translate(0, 0.5, 0); GEO.frust.translate(0, -0.5, 0); GEO.frustUp.translate(0, 0.5, 0); GEO.tri.translate(0, 0.5, 0);
 
+  // ---------- plate helms ----------
+  // The sallet, bevor, armet, close helmet, great helm and frog-mouth aren't built from balls: each plate is a surface
+  // swept round the head from the helmet's side-view outline (front edge, back edge, half-width), the way the real
+  // things are raised from sheet. Everything is in the head's own frame, in metres: [forward, up, right], with the head
+  // a ball of radius ~0.1 at the origin. u runs 0..1 round the head from the front (0.5 = the back); v runs 0..1 from a
+  // plate's top edge to its bottom edge.
+  const PLATE = (() => {
+    const TAU = Math.PI * 2, cl = (x) => Math.max(0, Math.min(1, x)), mix = (a, b, t) => a + (b - a) * t;
+    const sm = (a, b, x) => { const t = cl((x - a) / (b - a)); return t * t * (3 - 2 * t); };
+    const deg = (d) => d / 360;
+    // a smooth curve through [t, value] keys (cubic Hermite), or straight runs between them
+    const curve = (keys) => {
+      const n = keys.length, m = keys.map((k, i) => { const a = keys[Math.max(0, i - 1)], b = keys[Math.min(n - 1, i + 1)]; return (b[1] - a[1]) / ((b[0] - a[0]) || 1); });
+      return (t) => {
+        if (t <= keys[0][0]) return keys[0][1];
+        if (t >= keys[n - 1][0]) return keys[n - 1][1];
+        let i = 0; while (t > keys[i + 1][0]) i++;
+        const h = keys[i + 1][0] - keys[i][0], x = (t - keys[i][0]) / h, x2 = x * x, x3 = x2 * x;
+        return (2 * x3 - 3 * x2 + 1) * keys[i][1] + (x3 - 2 * x2 + x) * h * m[i] + (-2 * x3 + 3 * x2) * keys[i + 1][1] + (x3 - x2) * h * m[i + 1];
+      };
+    };
+    const line = (keys) => (t) => {
+      const n = keys.length;
+      if (t <= keys[0][0]) return keys[0][1];
+      if (t >= keys[n - 1][0]) return keys[n - 1][1];
+      let i = 0; while (t > keys[i + 1][0]) i++;
+      return mix(keys[i][1], keys[i + 1][1], (t - keys[i][0]) / (keys[i + 1][0] - keys[i][0]));
+    };
+    // keys for the crown of a skull: a quarter ellipse from the apex (v = 0) out to radius r at height y0 (v = v1)
+    const arc = (v1, r, top, y0, ax = 0, sign = 1, n = 5) => Array.from({ length: n + 1 }, (_, i) => {
+      const a = (i / n) * Math.PI / 2; return [v1 * i / n, ax + sign * r * Math.sin(a), y0 + (top - y0) * Math.cos(a)]; });
+    // A plate swept round the axis f = ax. F and B are its front and back edges in side view, as [v, forward, up] keys;
+    // S is its side, as [v, half-width, up]. Each level is an egg-shaped ring through those three points: nf and nb
+    // (numbers, or functions of v) square it off above 2 and draw the front or back to a point below 2.
+    const shell = ({ ax = 0, F, B, S, nf = 2, nb = 2, sharp = false }) => {
+      const C = sharp ? line : curve, k = (K, i) => C(K.map((r) => [r[0], r[i]]));
+      const ff = k(F, 1), yf = k(F, 2), fb = k(B, 1), yb = k(B, 2), ws = k(S, 1), ys = k(S, 2);
+      const num = (n, v) => (typeof n === "function" ? n(v) : n);
+      const fn = (u, v) => {
+        v = cl(v);
+        const c = Math.cos(TAU * u), s = Math.sin(TAU * u), front = c >= 0;
+        const a = Math.max(1e-5, front ? ff(v) - ax : ax - fb(v)), b = Math.max(1e-5, ws(v)), n = num(front ? nf : nb, v);
+        const r = Math.pow(Math.pow(Math.abs(c) / a, n) + Math.pow(Math.abs(s) / b, n), -1 / n);
+        const y = ys(v);
+        return [ax + r * c, y + ((front ? yf(v) : yb(v)) - y) * c * c, r * s];
+      };
+      fn.ax = ax; return fn;
+    };
+    // part of a surface (u0..u1, v0..v1) as a surface of its own, lifted off its parent by `lift` metres (a number, or a
+    // function of the new surface's own 0..1 coordinates): straight out from the axis, or away from the point o
+    const sub = (fn, u0, u1, v0, v1, lift = 0, o) => {
+      const val = (x, a) => (typeof x === "function" ? x(a) : x); // v0 and v1 may vary across the plate (an arched edge)
+      const g = (a, b) => {
+        const va = val(v0, cl(a)), vb = val(v1, cl(a));
+        const p = fn(u0 + (u1 - u0) * a, va + (vb - va) * b), l = typeof lift === "function" ? lift(cl(a), cl(b)) : lift;
+        const d = o ? [p[0] - o[0], p[1] - o[1], p[2] - o[2]] : [p[0] - (fn.ax || 0), 0, p[2]], h = Math.hypot(d[0], d[1], d[2]) || 1e-6;
+        return [p[0] + d[0] / h * l, p[1] + d[1] / h * l, p[2] + d[2] / h * l];
+      };
+      g.ax = fn.ax || 0; return g;
+    };
+    // the v at which a surface reaches height y (at the front unless u is given)
+    const vAt = (fn, y, u = 0) => { let lo = 0, hi = 1; for (let i = 0; i < 28; i++) { const m = (lo + hi) / 2; if (fn(u, m)[1] > y) lo = m; else hi = m; } return (lo + hi) / 2; };
+    // a grid of triangles over a surface (ea, eb: carry on that far past its edges, as a fraction of its size)
+    // (uvf: texture coordinates; by default they match the lathed chest's, front at 0.25, so a cuirass takes its textures)
+    const chestUV = (a, b) => [0.25 - a, 0.2 + 0.6 * (1 - b)];
+    const mesh = (fn, nu, nv, ea = 0, eb = 0, uvf = chestUV) => {
+      const pos = [], idx = [], uv = [];
+      for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) { const a = -ea + (1 + 2 * ea) * i / nu, b = -eb + (1 + 2 * eb) * j / nv; pos.push(...fn(a, b)); uv.push(...uvf(a, b)); }
+      for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const a = j * (nu + 1) + i, b = a + 1, c = a + nu + 1, d = c + 1; idx.push(a, b, c, b, d, c); }
+      return { pos, idx, uv };
+    };
+    // one geometry from several meshes, smooth across seams and poles (vertices at the same spot share a normal)
+    const build = (meshes) => {
+      if (!meshes.length) return null;
+      const pos = [], idx = [], uv = [];
+      for (const m of meshes) { const o = pos.length / 3; for (const x of m.pos) pos.push(x); for (const i of m.idx) idx.push(i + o); for (const x of m.uv) uv.push(x); }
+      const g = new T.BufferGeometry();
+      g.setAttribute("position", new T.Float32BufferAttribute(pos, 3)); g.setAttribute("uv", new T.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals();
+      const nrm = g.attributes.normal.array, at = new Map();
+      for (let i = 0; i < pos.length; i += 3) {
+        const key = Math.round(pos[i] * 2e4) + "," + Math.round(pos[i + 1] * 2e4) + "," + Math.round(pos[i + 2] * 2e4);
+        let e = at.get(key); if (!e) at.set(key, (e = [0, 0, 0, []]));
+        e[0] += nrm[i]; e[1] += nrm[i + 1]; e[2] += nrm[i + 2]; e[3].push(i);
+      }
+      for (const e of at.values()) {
+        if (e[3].length < 2) continue;
+        const h = Math.hypot(e[0], e[1], e[2]) || 1;
+        for (const i of e[3]) { nrm[i] = e[0] / h; nrm[i + 1] = e[1] / h; nrm[i + 2] = e[2] / h; }
+      }
+      return g;
+    };
+    const dist = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]);
+    // A helm in the making: steel plates, trim (the look's second colour) and ink (sights, seams, the line round a plate).
+    const kit = () => ({ steel: [], trim: [], ink: [], dots: [] });
+    // a whole plate
+    const whole = (K, fn, nu = 48, nv = 28, mat = "steel") => { K[mat].push(mesh(fn, nu, nv)); return fn; };
+    // a plate riveted on over another (a visor, a brow reinforce, a brass band): raised by `lift`, with an ink line round
+    // its edge (the same shape, a little larger and a little lower)
+    const flip = (m) => { const idx = []; for (let i = 0; i < m.idx.length; i += 3) idx.push(m.idx[i], m.idx[i + 2], m.idx[i + 1]); return { pos: m.pos, idx, uv: m.uv }; };
+    // (both: the plate stands free of the head, a cheek-piece say, so it needs an inner face as well)
+    const plateOn = (K, parent, u0, u1, v0, v1, lift, { mat = "steel", o, nu = 28, nv = 10, edge = 0.0035, both = false } = {}) => {
+      const L = typeof lift === "function" ? lift : () => lift, g = sub(parent, u0, u1, v0, v1, L, o);
+      K[mat].push(mesh(g, nu, nv));
+      if (both) K[mat].push(flip(mesh(sub(parent, u0, u1, v0, v1, (a, b) => L(a, b) - 0.003, o), nu, nv)));
+      if (edge) {
+        const W = dist(g(0, 0.5), g(0.5, 0.5)) + dist(g(0.5, 0.5), g(1, 0.5)), H = dist(g(0.5, 0), g(0.5, 0.5)) + dist(g(0.5, 0.5), g(0.5, 1));
+        K.ink.push(mesh(sub(parent, u0, u1, v0, v1, (a, b) => { const l = L(a, b); return l - Math.min(0.002, 0.45 * l); }, o), nu + 4, nv + 4, edge / W, edge / H)); // never down onto the parent itself
+      }
+      return g;
+    };
+    // an ink mark on a surface: a sight, a breath slot, a seam
+    const mark = (K, fn, u0, u1, v0, v1, lift = 0.0014, nu = 16, nv = 2, o) => { K.ink.push(mesh(sub(fn, u0, u1, v0, v1, lift, o), nu, nv)); };
+    const tent = (a) => 1 - Math.abs(2 * a - 1);
+    // a keel or comb along the crown: the skull itself, pressed thin from the sides and drawn a little larger (k outwards,
+    // ky upwards from the height y0), so it follows the skull's own line from the brow (vF) over the top to the nape (vB)
+    const crest = (K, S, vF, vB, { k = 1.03, ky = k, y0 = 0, w = 0.08, mat = "steel" } = {}) =>
+      whole(K, (u, v) => { const p = S(u, v * mix(vF, vB, (1 - Math.cos(TAU * u)) / 2)); return [S.ax + (p[0] - S.ax) * k, y0 + (p[1] - y0) * ky, p[2] * w]; }, 48, 20, mat);
+    const out = {}, done = (name, K) => { out[name] = { steel: build(K.steel), trim: build(K.trim), ink: build(K.ink), dots: K.dots }; };
+
+    // --- German sallet, c. 1480: a low keeled skull drawn down at the back into a long tail, a visor with the sight
+    // between its upper edge and the brow
+    {
+      const K = kit(), AX = -0.01;
+      const S = shell({ ax: AX,
+        F: [...arc(0.5, 0.128, 0.14, 0.035, AX), [0.62, 0.121, 0.0], [0.82, 0.125, -0.035], [1, 0.133, -0.054]],
+        B: [...arc(0.5, 0.128, 0.14, 0.035, AX, -1), [0.64, -0.144, -0.012], [0.8, -0.168, -0.05], [0.9, -0.21, -0.076], [1, -0.275, -0.095]],
+        S: [...arc(0.5, 0.118, 0.14, 0.035), [0.64, 0.121, -0.005], [0.82, 0.126, -0.04], [1, 0.135, -0.062]],
+        nf: 1.8, nb: (v) => mix(1.8, 1.4, sm(0.6, 1, v)) });
+      whole(K, S, 56, 32);
+      crest(K, S, vAt(S, 0.05), vAt(S, -0.03, 0.5), { k: 1.032, w: 0.07 }); // the keel
+      plateOn(K, S, deg(-80), deg(80), vAt(S, 0.0165), 0.985, 0.0035, { nu: 32 }); // the visor
+      mark(K, S, deg(-55), deg(55), vAt(S, 0.027), vAt(S, 0.018), 0.0016, 24); // the sight
+      for (const sg of [-1, 1]) K.dots.push(sub(S, 0, 1, 0, 1, 0.004)(deg(sg * 86), vAt(S, 0.03))); // the visor's pivots
+      done("sallet", K);
+    }
+    // --- the bevor worn with it: a chin plate up to the mouth and a pointed plate down over the collar
+    {
+      const K = kit();
+      const S = shell({ ax: 0,
+        F: [[0, 0.121, -0.018], [0.18, 0.128, -0.052], [0.38, 0.129, -0.085], [0.55, 0.108, -0.12], [0.68, 0.1, -0.14], [0.84, 0.126, -0.163], [1, 0.156, -0.198]],
+        B: [[0, -0.082, -0.1], [0.38, -0.078, -0.12], [0.68, -0.078, -0.14], [0.84, -0.09, -0.152], [1, -0.115, -0.165]],
+        S: [[0, 0.115, -0.03], [0.18, 0.121, -0.056], [0.38, 0.117, -0.09], [0.55, 0.096, -0.12], [0.68, 0.09, -0.14], [0.84, 0.116, -0.158], [1, 0.146, -0.176]],
+        nf: 1.7 });
+      whole(K, S, 48, 24);
+      mark(K, S, deg(-100), deg(100), 0.25, 0.265, 0.0014, 32); // where the upper plate falls over the lower
+      mark(K, S, deg(-110), deg(110), 0.7, 0.714, 0.0014, 32); // and the collar plate under that
+      done("bevor", K);
+    }
+    // the skull the two armets share: close about the chin and neck, a low keel, a brow reinforce with the sight under it
+    const armetSkull = (K) => {
+      const AX = -0.01, S = shell({ ax: AX,
+        F: [...arc(0.4, 0.128, 0.14, 0.04, AX), [0.5, 0.119, 0.0], [0.62, 0.114, -0.05], [0.74, 0.104, -0.095], [0.85, 0.088, -0.127], [0.93, 0.09, -0.146], [1, 0.108, -0.16]],
+        B: [...arc(0.4, 0.127, 0.14, 0.04, AX, -1), [0.5, -0.136, 0.0], [0.62, -0.125, -0.05], [0.74, -0.103, -0.095], [0.85, -0.086, -0.127], [0.93, -0.09, -0.146], [1, -0.108, -0.16]],
+        S: [...arc(0.4, 0.118, 0.14, 0.04), [0.5, 0.118, 0.0], [0.62, 0.111, -0.05], [0.74, 0.099, -0.095], [0.85, 0.086, -0.127], [0.93, 0.09, -0.146], [1, 0.106, -0.16]],
+        nf: 1.85, nb: 1.9 });
+      whole(K, S, 48, 36);
+      crest(K, S, vAt(S, 0.1), vAt(S, -0.03, 0.5), { k: 1.035, y0: 0.02, w: 0.07 }); // a low keel
+      const vBrow = vAt(S, 0.028), vTop = vAt(S, 0.108), vEar = vAt(S, 0.055);
+      plateOn(K, S, deg(-84), deg(84), (a) => mix(vEar, vTop, Math.pow(tent(a), 0.6)), vBrow, 0.004, { o: [AX, 0.02, 0], nu: 32 }); // the brow reinforce
+      mark(K, S, deg(-58), deg(58), vAt(S, 0.026), vAt(S, 0.0175), 0.0016, 24); // the sight, between the brow and the visor
+      return S;
+    };
+    // --- Italian armet, c. 1450: a round skull close about the chin and neck, a brow reinforce, a 'sparrow's beak' visor
+    {
+      const K = kit(), S = armetSkull(K);
+      const beak = (a, b) => 0.004 + 0.068 * Math.pow(tent(a), 1.25) * Math.pow(b < 0.42 ? b / 0.42 : (1 - b) / 0.58, 0.85);
+      const Vi = plateOn(K, S, deg(-80), deg(80), vAt(S, 0.016), vAt(S, -0.062), beak, { nu: 32, nv: 14 }); // the visor
+      mark(K, S, -0.0045, 0.0045, vAt(S, -0.068), 0.94, 0.0014, 2, 10); // where the two cheek-pieces meet at the chin
+      plateOn(K, S, 0, 1, 0.95, 1, 0.003, { nu: 48, nv: 2, edge: 0.003 }); // the turned edge at the neck
+      for (const sg of [-1, 1]) K.dots.push(sub(S, 0, 1, 0, 1, 0.005)(deg(sg * 86), vAt(S, 0.018))); // the visor's pivots
+      for (const [a, b] of [[0.66, 0.52], [0.74, 0.5], [0.67, 0.7], [0.75, 0.68]]) K.dots.push(sub(Vi, 0, 1, 0, 1, 0.001)(a, b)); // breaths, on the right
+      done("armet", K);
+    }
+    // --- close helmet, Greenwich fashion, 1500s: a round skull under a high comb, a visor and ventail meeting in a prow,
+    // two gorget plates
+    {
+      const K = kit(), AX = -0.01;
+      const S = shell({ ax: AX,
+        F: [...arc(0.42, 0.129, 0.14, 0.045, AX), [0.56, 0.12, 0.0], [0.7, 0.116, -0.045], [0.84, 0.108, -0.085], [1, 0.098, -0.118]],
+        B: [...arc(0.42, 0.127, 0.14, 0.045, AX, -1), [0.56, -0.137, 0.0], [0.7, -0.128, -0.045], [0.84, -0.112, -0.085], [1, -0.098, -0.118]],
+        S: [...arc(0.42, 0.118, 0.14, 0.045), [0.56, 0.118, 0.0], [0.7, 0.113, -0.045], [0.84, 0.105, -0.085], [1, 0.096, -0.118]],
+        nf: 1.9, nb: 1.9 });
+      whole(K, S, 48, 32);
+      crest(K, S, vAt(S, 0.072), vAt(S, 0.06, 0.5), { k: 1, ky: 1.44, y0: 0.072, w: 0.07 }); // the comb
+      const lame = (f0, f1, y0, y1) => shell({ ax: -0.005, sharp: true, F: [[0, f0, y0], [1, f1, y1 - 0.006]], B: [[0, -f0, y0], [1, -f1 + 0.006, y1 + 0.004]], S: [[0, f0 - 0.002, y0], [1, f1 - 0.002, y1]] });
+      const L1 = whole(K, lame(0.1, 0.13, -0.106, -0.136), 48, 3), L2 = whole(K, lame(0.117, 0.152, -0.13, -0.165), 48, 3); // the gorget plates
+      const prow = (a) => Math.pow(tent(a), 1.3);
+      const Vn = plateOn(K, S, deg(-86), deg(86), vAt(S, 0.006), vAt(S, -0.084), (a, b) => 0.0035 + 0.046 * prow(a) * (1 - b), { nu: 32, nv: 12 }); // the ventail
+      const Vi = plateOn(K, S, deg(-82), deg(82), vAt(S, 0.078), vAt(S, 0.0), (a, b) => 0.0055 + 0.05 * prow(a) * Math.pow(b, 1.15), { nu: 32, nv: 12 }); // the visor
+      for (const [a0, a1] of [[0.1, 0.45], [0.55, 0.9]]) mark(K, Vi, a0, a1, 0.42, 0.52, 0.0016, 12); // the sights
+      // the bands: over the skull under the comb, along the brow of the visor, and round the edge of each gorget plate
+      crest(K, S, vAt(S, 0.08), vAt(S, -0.1, 0.5), { k: 1.024, y0: 0.02, w: 0.15, mat: "trim" });
+      plateOn(K, Vi, 0, 1, 0, 0.17, 0.0028, { mat: "trim", edge: 0.0025, nv: 3 });
+      plateOn(K, L1, 0, 1, 0.55, 1, 0.0028, { mat: "trim", edge: 0.0025, nu: 48, nv: 2 });
+      plateOn(K, L2, 0, 1, 0.6, 1, 0.0028, { mat: "trim", edge: 0.0025, nu: 48, nv: 2 });
+      for (const b of [0.36, 0.6]) for (const a of [0.64, 0.72, 0.8]) K.dots.push(sub(Vn, 0, 1, 0, 1, 0.001)(a + (b - 0.36) * 0.06, b)); // breaths, on the right
+      done("closehelm", K);
+    }
+    // --- great helm, later 1200s: flat-topped, the plates meeting in a blunt prow, a brass cross over the join with a
+    // sight either side
+    {
+      const K = kit(), AX = -0.005;
+      const S = shell({ ax: AX, sharp: true,
+        F: [[0, AX, 0.13], [0.1, 0.105, 0.128], [0.125, 0.118, 0.119], [0.425, 0.141, 0.03], [1, 0.137, -0.168]],
+        B: [[0, AX, 0.13], [0.1, -0.112, 0.128], [0.125, -0.124, 0.119], [0.425, -0.14, 0.03], [1, -0.138, -0.15]],
+        S: [[0, 0, 0.13], [0.1, 0.1, 0.128], [0.125, 0.112, 0.119], [0.425, 0.128, 0.03], [1, 0.126, -0.142]],
+        nf: 1.55, nb: 2.2 });
+      whole(K, S, 56, 40);
+      plateOn(K, S, -0.017, 0.017, 0.16, 0.975, 0.003, { mat: "trim", nu: 2, nv: 24 }); // the cross: its upright down the prow
+      plateOn(K, S, deg(-62), deg(62), vAt(S, 0.053), vAt(S, 0.011), 0.003, { mat: "trim", nu: 32, nv: 4 }); // and its arms
+      for (const sg of [-1, 1]) mark(K, S, deg(sg * 10), deg(sg * 54), vAt(S, sg > 0 ? 0.038 : 0.027), vAt(S, sg > 0 ? 0.027 : 0.038), 0.0046, 12); // the sights
+      mark(K, S, deg(66), deg(294), 0.42, 0.43, 0.0014, 40); // the upper plates lap over the lower ones
+      mark(K, S, 0, 1, 0.107, 0.118, 0.0012, 56); // the edge of the top plate
+      for (const y of [-0.045, -0.072, -0.099]) for (const d of [20, 31]) K.dots.push(sub(S, 0, 1, 0, 1, 0.001)(deg(d + (y + 0.045) * 60), vAt(S, y))); // breaths, on the right
+      done("greathelm", K);
+    }
+    // --- frog-mouthed helm (Stechhelm), c. 1500: the lower plate sweeps forward into a lip like a ship's bow, the crown
+    // plate ends short of it, and the sight is the gap between the two
+    {
+      const K = kit();
+      const low = shell({ ax: -0.01,
+        F: [[0, 0.205, 0.03], [0.22, 0.158, -0.012], [0.45, 0.126, -0.06], [0.72, 0.11, -0.125], [1, 0.122, -0.2]],
+        B: [[0, -0.15, 0.05], [0.22, -0.15, 0.0], [0.45, -0.138, -0.06], [0.72, -0.126, -0.125], [1, -0.136, -0.18]],
+        S: [[0, 0.14, 0.047], [0.22, 0.138, 0.0], [0.45, 0.128, -0.06], [0.72, 0.118, -0.122], [1, 0.134, -0.172]],
+        nf: (v) => mix(1.3, 1.7, sm(0.1, 1, v)), nb: 2 });
+      const crown = shell({ ax: -0.03,
+        F: [[0, -0.03, 0.142], [0.3, 0.04, 0.133], [0.6, 0.105, 0.104], [0.85, 0.146, 0.075], [1, 0.162, 0.056]],
+        B: [[0, -0.03, 0.142], [0.3, -0.09, 0.136], [0.6, -0.135, 0.115], [0.85, -0.153, 0.08], [1, -0.156, 0.04]],
+        S: [[0, 0, 0.142], [0.3, 0.07, 0.136], [0.6, 0.118, 0.115], [0.85, 0.141, 0.08], [1, 0.146, 0.038]],
+        nf: (v) => mix(1.8, 1.4, sm(0.15, 1, v)), nb: 2 });
+      whole(K, low, 56, 28); whole(K, crown, 56, 24);
+      whole(K, (u, v) => { const p = low(u, 0), t = 0.015 + 0.985 * v; return [0.02 + (p[0] - 0.02) * t, p[1] - 0.004 - 0.012 * (1 - v), p[2] * t]; }, 56, 6, "ink"); // the dark of the sight: a lid across the lower plate's mouth
+      mark(K, crown, deg(62), deg(298), 0.965, 1, 0.0012, 40); // the crown plate laps over the lower plate
+      mark(K, low, deg(-100), deg(100), 0.69, 0.705, 0.0014, 32); // the plate that bolts to the breast
+      for (const d of [78, 108, 138, 222, 252, 282]) K.dots.push(sub(crown, 0, 1, 0, 1, 0.001)(deg(d), 0.9)); // the rivets holding the crown plate
+      done("frogmouth", K);
+    }
+    // --- armet with a wrapper, Milanese, c. 1460-80: the armet's skull with a small rounded visor, and strapped on over
+    // the lower face a wrapper: a keeled reinforcing plate ending in a flared collar plate
+    {
+      const K = kit(), S = armetSkull(K);
+      const round = (a, b) => 0.004 + 0.03 * Math.pow(Math.sin(Math.PI * a), 0.8) * Math.pow(Math.sin(Math.PI * Math.pow(b, 0.8)), 0.8);
+      plateOn(K, S, deg(-78), deg(78), vAt(S, 0.016), vAt(S, -0.034), round, { nu: 32, nv: 12 }); // the visor
+      const W = plateOn(K, S, deg(-72), deg(72), vAt(S, -0.024), vAt(S, -0.124), (a, b) => 0.008 + 0.017 * Math.pow(tent(a), 1.1) * (1 - 0.5 * b) + 0.022 * sm(0.7, 1, b), { nu: 32, nv: 16 }); // the wrapper
+      mark(K, W, 0.01, 0.99, 0.685, 0.705, 0.0014, 32); // its collar plate
+      plateOn(K, S, deg(72), deg(288), vAt(S, -0.04), vAt(S, -0.058), 0.0035, { mat: "trim", nu: 40, nv: 2, edge: 0.0025 }); // the strap round the back
+      mark(K, S, -0.0045, 0.0045, vAt(S, -0.127), 0.94, 0.0014, 2, 6);
+      plateOn(K, S, 0, 1, 0.95, 1, 0.003, { nu: 48, nv: 2, edge: 0.003 }); // the turned edge at the neck
+      for (const sg of [-1, 1]) K.dots.push(sub(S, 0, 1, 0, 1, 0.005)(deg(sg * 86), vAt(S, 0.018))); // the visor's pivots
+      for (const [a, b] of [[0.64, 0.16], [0.72, 0.15], [0.65, 0.34], [0.73, 0.33]]) K.dots.push(sub(W, 0, 1, 0, 1, 0.001)(a, b)); // breaths, on the right
+      done("armetwrap", K);
+    }
+    // --- barbute, Italian, c. 1450: one tall plate drawn down to the jaw, the face a T-shaped opening with a riveted border
+    {
+      const K = kit(), AX = -0.008;
+      const S = shell({ ax: AX,
+        F: [...arc(0.45, 0.127, 0.152, 0.04, AX), [0.6, 0.118, 0.0], [0.8, 0.114, -0.06], [1, 0.113, -0.118]],
+        B: [...arc(0.45, 0.13, 0.152, 0.04, AX, -1), [0.6, -0.136, -0.01], [0.8, -0.118, -0.075], [0.92, -0.122, -0.11], [1, -0.138, -0.13]],
+        S: [...arc(0.45, 0.118, 0.152, 0.04), [0.6, 0.117, -0.005], [0.8, 0.109, -0.07], [1, 0.115, -0.124]],
+        nf: 1.85, nb: 1.9 });
+      whole(K, S, 48, 32);
+      crest(K, S, vAt(S, 0.07), vAt(S, -0.02, 0.5), { k: 1.03, y0: 0.02, w: 0.06 }); // a low keel
+      const yT = 0.046, yB = 0.016;
+      plateOn(K, S, deg(-44), deg(44), vAt(S, yT + 0.007), vAt(S, yB - 0.007), 0.003, { nu: 28, nv: 4 }); // the border of the opening: across the eyes
+      plateOn(K, S, deg(-12.5), deg(12.5), vAt(S, yB), 0.995, 0.003, { nu: 8, nv: 14 }); // and down to the chin
+      mark(K, S, deg(-39), deg(39), vAt(S, yT), vAt(S, yB), 0.0046, 20, 3); // the opening itself
+      mark(K, S, deg(-7), deg(7), vAt(S, yB + 0.004), 1, 0.0046, 6, 12);
+      for (const d of [72, 108, 144, 216, 252, 288]) K.dots.push(sub(S, 0, 1, 0, 1, 0.001)(deg(d), vAt(S, 0.032))); // the lining rivets
+      done("barbute", K);
+    }
+    // --- hounskull bascinet, c. 1400: a tall pointed skull, a visor drawn out into a snout, a mail aventail on the shoulders
+    {
+      const K = kit(), AX = -0.03;
+      const S = shell({ ax: AX,
+        F: [[0, AX, 0.176], [0.12, 0.018, 0.161], [0.25, 0.068, 0.127], [0.4, 0.107, 0.072], [0.5, 0.118, 0.03], [0.65, 0.119, -0.02], [0.85, 0.112, -0.07], [1, 0.108, -0.1]],
+        B: [[0, AX, 0.176], [0.12, -0.072, 0.161], [0.25, -0.11, 0.127], [0.4, -0.134, 0.072], [0.5, -0.14, 0.03], [0.65, -0.138, -0.02], [0.85, -0.126, -0.07], [1, -0.12, -0.1]],
+        S: [[0, 0, 0.176], [0.12, 0.046, 0.161], [0.25, 0.085, 0.127], [0.4, 0.11, 0.072], [0.5, 0.117, 0.03], [0.65, 0.117, -0.02], [0.85, 0.111, -0.07], [1, 0.108, -0.1]],
+        nf: 1.9, nb: 1.9 });
+      whole(K, S, 48, 36);
+      plateOn(K, S, 0, 1, 0.92, 1, 0.003, { nu: 48, nv: 2, edge: 0.003 }); // the band the aventail hangs from
+      const snout = (a, b) => 0.006 + 0.112 * Math.pow(Math.max(0, 1 - Math.hypot((a - 0.5) / 0.5, (b - 0.56) / 0.52)), 1.15);
+      const Vi = plateOn(K, S, deg(-76), deg(76), vAt(S, 0.072), vAt(S, -0.088), snout, { nu: 36, nv: 22 }); // the visor
+      for (const [a0, a1] of [[0.19, 0.41], [0.59, 0.81]]) mark(K, Vi, a0, a1, 0.15, 0.2, 0.0018, 10); // the sights
+      mark(K, Vi, 0.4, 0.6, 0.86, 0.885, 0.0018, 8); // a breath slot under the snout
+      const av = shell({ ax: -0.01,
+        F: [[0, 0.102, -0.085], [0.5, 0.13, -0.14], [1, 0.172, -0.2]], B: [[0, -0.116, -0.085], [0.5, -0.135, -0.14], [1, -0.165, -0.195]], S: [[0, 0.104, -0.085], [0.5, 0.15, -0.135], [1, 0.215, -0.18]] });
+      whole(K, av, 48, 8, "trim"); // the aventail
+      for (const v of [0.22, 0.48, 0.74]) mark(K, av, 0, 1, v, v + 0.03, 0.0012, 48);
+      for (const sg of [-1, 1]) K.dots.push(sub(S, 0, 1, 0, 1, 0.005)(deg(sg * 84), vAt(S, 0.03))); // the visor's pivots
+      for (const [a, b] of [[0.63, 0.5], [0.7, 0.44], [0.64, 0.66], [0.72, 0.6]]) K.dots.push(sub(Vi, 0, 1, 0, 1, 0.001)(a, b)); // breaths, on the right
+      done("hounskull", K);
+    }
+    // --- burgonet, 1500s: an open helm: a combed skull, a peak over the brow, hinged cheek-pieces, a flange over the nape
+    {
+      const K = kit(), AX = -0.01;
+      const S = shell({ ax: AX,
+        F: [...arc(0.5, 0.128, 0.14, 0.05, AX), [1, 0.12, 0.044]],
+        B: [...arc(0.5, 0.127, 0.14, 0.05, AX, -1), [0.7, -0.139, -0.01], [0.88, -0.135, -0.065], [1, -0.17, -0.098]],
+        S: [...arc(0.5, 0.118, 0.14, 0.05), [1, 0.118, -0.004]],
+        nf: 1.9, nb: 1.9 });
+      whole(K, S, 48, 28);
+      crest(K, S, vAt(S, 0.075), vAt(S, 0.06, 0.5), { k: 1, ky: 1.5, y0: 0.072, w: 0.07 }); // the comb
+      // the peak: out from the brow edge, longest in the middle
+      const peak = (drop) => (a, b) => { const e = S(deg(-66 + 132 * a), 1), d = Math.hypot(e[0] - AX, e[2]), len = b * (0.006 + 0.056 * Math.pow(Math.sin(Math.PI * a), 0.8));
+        return [e[0] + (e[0] - AX) / d * len, e[1] + 0.004 - 0.2 * len - drop, e[2] + e[2] / d * len]; };
+      K.steel.push(mesh(peak(0), 28, 4), flip(mesh(peak(0.004), 28, 4)));
+      // the cheek-pieces hang from the skull over the ears and jaw
+      const C = shell({ ax: AX, F: [[0, 0.121, 0.032], [0.5, 0.113, -0.045], [1, 0.1, -0.108]], B: [[0, -0.13, 0.032], [0.5, -0.12, -0.045], [1, -0.1, -0.108]], S: [[0, 0.116, 0.032], [0.5, 0.109, -0.045], [1, 0.094, -0.108]] });
+      for (const [u0, u1] of [[38, 128], [-128, -38]]) plateOn(K, C, deg(u0), deg(u1), 0, (a) => 1 - 0.3 * Math.pow(u0 > 0 ? 1 - a : a, 2.5), 0.002, { nu: 16, nv: 12, both: true });
+      for (const sg of [-1, 1]) for (const d of [60, 105]) K.dots.push(sub(C, 0, 1, 0, 1, 0.003)(deg(sg * d), 0.08)); // their hinges
+      done("burgonet", K);
+    }
+    // ---------- plate armour, made the same way ----------
+    const armour = {};
+    // The cuirass, in the lathed chest's own units (1 = the chest's depth, height and half-width), so it sits in the
+    // chest's frame at any build: a globose breast with a medial crease, a nipped waist with a flange for the fauld, a
+    // fuller back, and shoulders closing in to the neck.
+    {
+      const S = shell({ ax: 0,
+        F: [[0, 0.3, 1.04], [0.1, 0.62, 1.0], [0.2, 0.95, 0.9], [0.35, 1.14, 0.74], [0.55, 1.22, 0.5], [0.75, 1.14, 0.25], [0.92, 0.9, 0.04], [1, 0.97, -0.03]],
+        B: [[0, -0.3, 1.04], [0.1, -0.7, 1.0], [0.2, -0.98, 0.9], [0.35, -1.06, 0.74], [0.55, -1.0, 0.5], [0.75, -0.92, 0.25], [0.92, -0.84, 0.04], [1, -0.9, -0.03]],
+        S: [[0, 0.22, 1.04], [0.1, 0.78, 1.0], [0.2, 0.98, 0.9], [0.35, 1.03, 0.74], [0.55, 0.98, 0.5], [0.75, 0.9, 0.25], [0.92, 0.84, 0.04], [1, 0.9, -0.03]],
+        nf: 1.75, nb: 2.1 });
+      armour.cuirass = build([mesh(S, 48, 28)]);
+      // the keel down the breast of a Gothic or later breastplate: the front of the cuirass pressed thin
+      armour.keel = build([mesh((u, v) => { const p = S(u, 0.2 + 0.74 * v), k = Math.cos(TAU * u) >= 0 ? 1.04 : 0.8; return [p[0] * k, p[1], p[2] * 0.045]; }, 24, 16)]);
+    }
+    // the gorget: a standing collar with a turned rim, and a plate out over the top of the cuirass (metres, at the neck)
+    {
+      const K = kit(), ring = (f0, s0, y0, f1, s1, y1) => shell({ ax: 0, sharp: true, F: [[0, f0, y0], [1, f1, y1]], B: [[0, -f0, y0], [1, -f1, y1]], S: [[0, s0, y0], [1, s1, y1]] });
+      whole(K, ring(0.058, 0.058, 0.058, 0.054, 0.054, 0.05), 32, 1); whole(K, ring(0.054, 0.054, 0.052, 0.062, 0.062, 0.016), 32, 2);
+      whole(K, ring(0.06, 0.06, 0.03, 0.105, 0.126, 0.01), 32, 2);
+      armour.gorget = build(K.steel);
+    }
+    // a pauldron: a cap over the point of the shoulder and three lames down the upper arm (metres; y runs up the arm)
+    {
+      const K = kit(), lame = (r0, r1, y0, y1) => shell({ ax: 0, sharp: true, F: [[0, r0, y0], [1, r1, y1]], B: [[0, -r0, y0], [1, -r1, y1]], S: [[0, r0, y0], [1, r1, y1]] });
+      whole(K, shell({ ax: 0, F: [...arc(0.85, 0.067, 0.056, 0.0), [1, 0.071, -0.02]], B: [...arc(0.85, 0.067, 0.056, 0.0, 0, -1), [1, -0.071, -0.02]], S: [...arc(0.85, 0.068, 0.056, 0.0), [1, 0.072, -0.02]] }), 28, 14);
+      // each lame slips a few millimetres under the one above, with a dark line where they meet
+      [[0.067, 0.07, -0.014, -0.05], [0.064, 0.067, -0.045, -0.082], [0.061, 0.064, -0.077, -0.114]].forEach(([r0, r1, y0, y1], i, all) => {
+        whole(K, lame(r0, r1, y0, y1), 28, 2);
+        const ye = i ? all[i - 1][3] : -0.02, r = r0 + (r1 - r0) * (ye - y0) / (y1 - y0) + 0.0008; // the edge of the plate above
+        K.ink.push(mesh(lame(r, r, ye + 0.003, ye - 0.0045), 28, 1));
+      });
+      armour.pauldron = build(K.steel); armour.pauldronK = build(K.ink);
+    }
+    // a sode, the great shoulder plate of an ō-yoroi: a broad curved board of laced rows (metres; z points away from the arm)
+    {
+      const r = 0.13, half = 38 * Math.PI / 180, rows = (a, b) => [a, 0.4 * (1 - b)]; // (laced rows as deep as the cuirass's)
+      const f = (off) => (a, b) => { const ph = half * (1 - 2 * a), rr = r - off + 0.02 * b; return [rr * Math.sin(ph), 0.03 - 0.24 * b, rr * Math.cos(ph) - r]; };
+      armour.sode = build([mesh(f(0), 12, 8, 0, 0, rows), flip(mesh(f(0.005), 12, 8, 0, 0, rows))]);
+    }
+    return { helm: out, armour };
+  })();
+  const HELM = PLATE.helm;
+
   // ---------- helpers ----------
   function ik(a, b, l1, l2, pole) {
     const ab = b.clone().sub(a);
@@ -563,18 +919,23 @@
     for (let i = 0; i < 6; i++) kadd("hmDot" + i, GEO.ball, M.ink, null); // breaths (air holes) and rivets
     kadd("hmBand", GEO.ball, M.hat2); kadd("hmHornL2", GEO.torus, M.hat); kadd("hmHornR2", GEO.torus, M.hat);
     M.mesh = toon(0xffffff, { map: meshTexture() }); kadd("hmMesh", GEO.ball, M.mesh); // a fencing mask's wire face
+    // the plate helms: whole swept plates (see HELM), with their trim and their ink
+    for (const [n, h] of Object.entries(HELM)) { const k = "hg" + n; kadd(k, h.steel, M.hat); if (h.trim) kadd(k + "T", h.trim, M.hat2); if (h.ink) kadd(k + "K", h.ink, M.ink, null); }
+    const HELM_DOTS = ["hmDot0", "hmDot1", "hmDot2", "hmDot3", "hmDot4", "hmDot5"];
+    const hg = (...names) => names.flatMap((n) => ["hg" + n, "hg" + n + "T", "hg" + n + "K"].filter((k) => KIT[k]));
     const HELM_PARTS = {
-      sallet: ["hmShell", "hmTail", "hmSlit", "hmVisor", "hmComb", "hmDot0", "hmDot1", "hmNeck"],
-      armet: ["hmShell", "hmSnout", "hmVisor", "hmSlit", "hmRondel", "hmComb", "hmDot0", "hmDot1", "hmDot2", "hmDot3", "hmNeck"],
-      hounskull: ["hmShell", "hmSnout", "hmEyeL", "hmEyeR", "hmNeck", "hmComb", "hmDot0", "hmDot1", "hmDot2", "hmDot3"],
-      greathelm: ["hmCyl", "hmTop", "hmSlit", "hmSlit2", "hmCross", "hmBand", "hmDot0", "hmDot1", "hmDot2", "hmDot3", "hmDot4", "hmDot5"],
-      barbute: ["hmShell", "hmSlit", "hmSlit2", "hmComb", "hmDot0", "hmDot1", "hmNeck"],
-      closehelm: ["hmShell", "hmComb", "hmBand", "hmSnout", "hmSlit", "hmVisor", "hmNeck", "hmDot0", "hmDot1", "hmDot2", "hmDot3", "hmDot4", "hmDot5"], burgonet: ["hmDome", "hmComb", "hmPeak", "hmCheekL", "hmCheekR", "hmTail"],
+      sallet: [...hg("sallet", "bevor"), "hmDot0", "hmDot1"],
+      salletopen: [...hg("sallet"), "hmDot0", "hmDot1"],
+      armet: [...hg("armet"), "hmRondel", "hmCyl", ...HELM_DOTS],
+      hounskull: [...hg("hounskull"), ...HELM_DOTS],
+      greathelm: [...hg("greathelm"), ...HELM_DOTS],
+      barbute: [...hg("barbute"), ...HELM_DOTS],
+      closehelm: [...hg("closehelm"), ...HELM_DOTS], burgonet: [...hg("burgonet"), "hmDot0", "hmDot1", "hmDot2", "hmDot3"],
       kabuto: ["hmDome", "hmNeck", "hmKuwaL", "hmKuwaR", "hmPeak"],
       horned: ["hmShell", "hmFace", "hmRimL", "hmRimR", "hmNose", "hmMustL", "hmMustR", "hmHornL", "hmHornR", "hmHornL2", "hmHornR2", "hmEyeL", "hmEyeR", "hmMouth", "hmComb", "hmNeck"],
       grotesque: ["hmShell", "hmFace", "hmNose", "hmBrowL", "hmBrowR", "hmMustL", "hmMustR", "hmEyeL", "hmEyeR", "hmMouth", "hmComb", "hmNeck"],
-      frogmouth: ["hmShell", "hmSnout", "hmVisor", "hmSlit", "hmNeck", "hmDot0", "hmDot1", "hmDot2", "hmDot3"],
-      armetwrap: ["hmShell", "hmSnout", "hmVisor", "hmSlit", "hmRondel", "hmComb", "hmBand", "hmNeck", "hmDot0", "hmDot1", "hmDot2", "hmDot3"],
+      frogmouth: [...hg("frogmouth"), ...HELM_DOTS],
+      armetwrap: [...hg("armetwrap"), "hmRondel", "hmCyl", ...HELM_DOTS],
       bigfoot: ["hmShell", "hmFace", "hmNose", "hmBrowL", "hmBrowR", "hmEyeL", "hmEyeR", "hmMouth", "hmNeck"],
       oni: ["hmDome", "hmNeck", "hmFace", "hmKuwaL", "hmKuwaR", "hmEyeL", "hmEyeR", "hmMouth", "hmBrowL", "hmBrowR"],
       // modern HEMA masks: wire mesh, a padded rim, a bib at the throat; the plain one has a back tongue, the other a padded overlay
@@ -582,9 +943,10 @@
       fencingoverlay: ["hmMesh", "hmShell", "hmBand", "hmCross", "hmVisor", "hmTail"],
     };
     // plate armour detail (couters and poleyns carry a fan-shaped wing on the outside of the joint)
-    kadd("arGorget", GEO.torus, M.armour); kadd("arRidge", GEO.ball, M.armour);
+    kadd("arGorget", PLATE.armour.gorget, M.armour); kadd("arRidge", GEO.ball, M.armour);
+    kadd("arCuirass", PLATE.armour.cuirass, M.jacket); kadd("arKeel", PLATE.armour.keel, M.armour); // (the cuirass takes the chest's own material: its colour, flutes and gilt bands)
     for (const s of ["L", "R"]) {
-      kadd("arPauld" + s, GEO.ball, M.armour); kadd("arLame" + s, GEO.ball, M.armour); kadd("arSode" + s, GEO.ball, M.armour);
+      kadd("arPauld" + s, PLATE.armour.pauldron, M.armour); kadd("arPauldK" + s, PLATE.armour.pauldronK, M.ink, null); kadd("arSode" + s, PLATE.armour.sode, M.jacket);
       kadd("arCouter" + s, GEO.ball, M.armour); kadd("arWing" + s, GEO.ball, M.armour); kadd("arPoleyn" + s, GEO.ball, M.armour);
       kadd("arPWing" + s, GEO.ball, M.armour); kadd("arCuff" + s, GEO.cone, M.armour); kadd("arTasset" + s, GEO.ball, M.armour);
     }
@@ -609,7 +971,9 @@
       const helm = HELM_PARTS[lk.helm], hatOn = !!((lk.hatType && !band) || lk.hat || lk.chaperone || lk.cap || lk.crown || helm), hs = lk.hairStyle || "short";
       // hair
       // an open-backed fencing mask (lk.mask) leaves the hair showing behind the mesh
-      P.hair.visible = (!helm || lk.mask) && hs !== "bald" && !(hs === "afro" && !hatOn);
+      // a closed helm covers the hair entirely (it used to be drawn regardless, and poked out through the back of the skull
+      // and through a flat top); an open helm and an open-backed mask are drawn over it
+      P.hair.visible = !(helm && !lk.mask && (lk.faceHidden || helm[0].startsWith("hg"))) && hs !== "bald" && !(hs === "afro" && !hatOn);
       if (lk.hatType === "veil") { P.hair.visible = false; P.wigL.visible = P.wigR.visible = P.wigB.visible = false; } // a wimple and veil cover the hair
       if (helm) { P.wigL.visible = P.wigR.visible = P.wigB.visible = false; P.tonsure.visible = false; }
       if (!helm || lk.mask) {
@@ -647,9 +1011,11 @@
       // plate armour detail
       const ap = lk.armourParts || {};
       M.armour.color.set(lk.armourColor || "#9a9c99");
-      P.arGorget.visible = !!ap.gorget; P.arRidge.visible = !!ap.ridge;
+      // a plate cuirass stands in for the lathed chest (same frame, same material), with its keel in place of the old ridge
+      P.arGorget.visible = !!ap.gorget; P.arCuirass.visible = !!ap.cuirass; P.chest.visible = !ap.cuirass;
+      P.arKeel.visible = !!(ap.cuirass && ap.ridge); P.arRidge.visible = !!(ap.ridge && !ap.cuirass);
       for (const s of ["L", "R"]) {
-        P["arPauld" + s].visible = P["arLame" + s].visible = ap.pauld === "round" || ap.pauld === "milanese";
+        P["arPauld" + s].visible = P["arPauldK" + s].visible = ap.pauld === "round" || ap.pauld === "milanese";
         P["arSode" + s].visible = ap.pauld === "sode";
         P["arCouter" + s].visible = !!ap.couter; P["arWing" + s].visible = ap.couter > 0.01;
         P["arPoleyn" + s].visible = !!ap.poleyn; P["arPWing" + s].visible = ap.poleyn > 0.01;
@@ -744,68 +1110,26 @@
         const dot = (i, p, r = 0.0055) => ball(P["hmDot" + i], p, r, r, r * 0.6, hq);
         // tip a part about the head's side axis (+ = front up / back down)
         const tilt = (a) => hq.clone().multiply(new T.Quaternion().setFromAxisAngle(V(0, 0, 1), a));
-        if (hm === "sallet") { // German sallet: a skull drawn down into a long swept tail, a sight cut across the brow, a bevor at the chin
-          skull(-0.012, 0.025, 0.12, 0.122, 0.113); comb(-0.03, 0.14, 0.11); neck(-0.07, 0.13, 0.08);
-          ball(P.hmTail, at(-0.125, -0.05), 0.1, 0.028, 0.118, tilt(0.42));
-          ball(P.hmSlit, at(0.096, 0.035), 0.008, 0.0055, 0.082, hq);
-          ball(P.hmVisor, at(-0.005, -0.068), 0.104, 0.072, 0.11, hq); // the bevor: a smooth chin piece, flush with the skull (no lump at the mouth)
-          dot(0, at(0.07, 0.07, -0.07)); dot(1, at(0.07, 0.07, 0.07));
-        } else if (hm === "armet") { // Italian armet: a sharp 'sparrow-beak' visor with a sight above it and breaths below, a rondel at the back
-          skull(-0.01, 0.02, 0.12, 0.125, 0.112); comb(-0.02, 0.138, 0.1); neck(-0.075, 0.13, 0.08);
-          seg(P.hmSnout, at(0.03, 0.008), at(0.165, -0.004), 0.082);
-          ball(P.hmSlit, at(0.093, 0.055), 0.007, 0.006, 0.072, hq);
-          ball(P.hmVisor, at(-0.005, -0.07), 0.104, 0.07, 0.11, hq); // the bevor, flush with the skull (no bulge at the mouth)
-          for (let i = 0; i < 4; i++) dot(i, at(0.118 - i * 0.004, -0.008 - (i % 2) * 0.016, 0.026 + Math.floor(i / 2) * 0.012), 0.005);
-          seg(P.hmRondel, at(-0.118, -0.05), at(-0.14, -0.05), 0.032);
-        } else if (hm === "hounskull") { // the 'pig-faced' bascinet: a pointed skull and a long conical snout full of breaths
-          skull(-0.015, 0.03, 0.115, 0.135, 0.11); comb(-0.02, 0.15, 0.09);
-          seg(P.hmSnout, at(0.04, -0.012), at(0.23, -0.035), 0.075); eyes(0.104, 0.048, 0.042, 0.024);
-          for (let i = 0; i < 4; i++) dot(i, at(0.13 + i * 0.018, -0.03 - i * 0.002, 0.03 - i * 0.004), 0.005);
-          neck(-0.06, 0.15, 0.12);
-        } else if (hm === "greathelm") { // flat-topped great helm: twin sights either side of a brass cross, breaths on the right
-          seg(P.hmCyl, at(-0.005, -0.15), at(-0.005, 0.11), 0.128); seg(P.hmTop, at(-0.005, 0.11), at(-0.005, 0.124), 0.118);
-          for (const [k, sg] of [["hmSlit", -1], ["hmSlit2", 1]]) ball(P[k], at(0.117, 0.032, sg * 0.045), 0.008, 0.006, 0.033, hq);
-          ball(P.hmCross, at(0.124, -0.01), 0.005, 0.085, 0.011, hq); ball(P.hmBand, at(0.123, 0.012), 0.005, 0.009, 0.075, hq);
-          for (let i = 0; i < 6; i++) { const sd = 0.045 + (i % 2) * 0.02, f = Math.sqrt(0.128 * 0.128 - sd * sd) - 0.003; dot(i, at(f, -0.05 - Math.floor(i / 2) * 0.022, sd)); }
-        } else if (hm === "closehelm") { // close helmet (Greenwich style, 1500s): a high roped comb, a gilt band over the skull,
-          // a pointed upper visor with the sight, a lower visor (the ventail) pierced with breaths, gorget plates at the neck
-          skull(-0.012, 0.025, 0.12, 0.125, 0.113); neck(-0.075, 0.13, 0.08);
-          ball(P.hmComb, at(-0.025, 0.148), 0.105, 0.042, 0.007, hq);
-          ball(P.hmBand, at(-0.012, 0.025), 0.123, 0.128, 0.018, hq);
-          seg(P.hmSnout, at(0.035, 0.03), at(0.15, 0.012), 0.07);
-          ball(P.hmSlit, at(0.088, 0.066), 0.007, 0.0055, 0.07, hq);
-          ball(P.hmVisor, at(-0.005, -0.064), 0.105, 0.074, 0.111, hq); // the lower visor, flush with the skull (no bulge at the mouth)
-          for (let i = 0; i < 6; i++) dot(i, at(0.094 - (i % 3) * 0.006, -0.045 - (i % 3) * 0.014, 0.03 + Math.floor(i / 3) * 0.014), 0.0045);
-        } else if (hm === "frogmouth") { // frog-mouthed jousting helm (Stechhelm, c. 1500), after a museum photograph:
-          // a big crown shell, much wider than the head, ridged down the middle to a point at the front and edged with brass
-          // rivets; under it the sight, a dark crescent gap; below that a narrower lower plate tapering down into the breastplate
-          ball(P.hmShell, at(-0.045, 0.075), 0.13, 0.112, 0.152, tilt(-0.12));
-          ball(P.hmComb, at(0.015, 0.16), 0.14, 0.035, 0.006, tilt(-0.3)); // the medial ridge, running forward to the prow
-          // the crown narrows forward to a pointed prow: a flattened cone running forward out of the shell
-          frame(P.hmSnout, at(-0.04, 0.058), side.clone().negate(), L, hU.clone().negate(), 0.148, 0.215, 0.095);
-          ball(P.hmSlit, at(0.06, 0.012), 0.072, 0.026, 0.115, hq); // the sight
-          ball(P.hmVisor, at(0.035, -0.07), 0.085, 0.065, 0.1, hq); // the lower plate: a close chin piece, as on an armet
-          neck(-0.075, 0.13, 0.08); // a short collar at the neck
-          for (let i = 0; i < 4; i++) dot(i, at(0.112, -0.055 - Math.floor(i / 2) * 0.02, 0.028 + (i % 2) * 0.014), 0.005); // breaths
-        } else if (hm === "armetwrap") { // armet with a wrapper (Milanese, c. 1460–80): a small rounded visor, and over the
-          // lower face a heavy wrapper plate strapped round the helm, pierced with breaths; a rondel at the back
-          skull(-0.012, 0.03, 0.12, 0.13, 0.113); comb(-0.02, 0.152, 0.1); neck(-0.085, 0.14, 0.08);
-          seg(P.hmSnout, at(0.04, 0.035), at(0.135, 0.032), 0.058);
-          ball(P.hmSlit, at(0.092, 0.07), 0.007, 0.006, 0.07, hq);
-          ball(P.hmVisor, at(0.0, -0.06), 0.11, 0.075, 0.118, hq); // the wrapper, close over the lower face (no bulge at the mouth)
-          ball(P.hmBand, at(-0.02, -0.03), 0.122, 0.012, 0.118, hq); // the wrapper's strap round the back of the helm
-          seg(P.hmRondel, at(-0.12, -0.05), at(-0.14, -0.05), 0.034);
-          for (let i = 0; i < 4; i++) dot(i, at(0.104 - Math.floor(i / 2) * 0.006, -0.04 - (i % 2) * 0.018, 0.035 + Math.floor(i / 2) * 0.014), 0.0045);
+        // a plate helm: its swept plates sit in the head's own frame, its rivets and breaths at the spots worked out with them
+        const plates = (...names) => { let i = 0; for (const n of names) {
+          for (const k of ["hg" + n, "hg" + n + "T", "hg" + n + "K"]) if (P[k]) hf(P[k], at(0, 0), 1, 1, 1);
+          for (const p of HELM[n].dots) { const r = 0.0042; ball(P["hmDot" + i++], at(p[0], p[1], p[2]), r, r, r, hq); } } };
+        if (hm === "sallet") plates("sallet", "bevor"); // German sallet: a long swept tail, the sight above the visor, a bevor at the chin
+        else if (hm === "salletopen") plates("sallet"); // the same sallet without its bevor: the chin shows
+        else if (hm === "armet" || hm === "armetwrap") { // Italian armet: a 'sparrow's beak' visor (or a small visor and a wrapper), a rondel on its stalk at the nape
+          plates(hm);
+          seg(P.hmCyl, at(-0.09, -0.078), at(-0.134, -0.08), 0.007); seg(P.hmRondel, at(-0.135, -0.08), at(-0.141, -0.0803), 0.037);
+        } else if (hm === "hounskull" || hm === "barbute" || hm === "burgonet") plates(hm); // pig-faced bascinet, barbute, burgonet: all plates
+        else if (hm === "greathelm") plates("greathelm"); // flat-topped great helm: twin sights either side of a brass cross, breaths on the right
+        else if (hm === "closehelm") plates("closehelm"); // close helmet (Greenwich fashion, 1500s): a high comb, visor and ventail meeting in a prow, gorget plates
+        else if (hm === "frogmouth") { // frog-mouthed jousting helm (Stechhelm, c. 1500): the sight is the gap under the crown plate
+          plates("frogmouth");
         } else if (hm === "bigfoot") { // a Bigfoot mask: a shaggy head, a leathery face, heavy brows, a broad flat nose
           skull(-0.03, 0.03, 0.125, 0.14, 0.12); neck(-0.08, 0.15, 0.1);
           ball(P.hmFace, at(0.04, -0.02), 0.08, 0.095, 0.082, hq); eyes(0.112, 0.022, 0.033);
           for (const [k, sg] of [["hmBrowL", -1], ["hmBrowR", 1]]) ball(P[k], at(0.11, 0.05, sg * 0.032), 0.02, 0.016, 0.038, sideRot(hq, sg * 0.2));
           seg(P.hmNose, at(0.112, 0.0), at(0.135, -0.03), 0.028);
           ball(P.hmMouth, at(0.112, -0.065), 0.008, 0.009, 0.042, hq);
-        } else if (hm === "barbute") { // barbute: a tall close skull with a Y-shaped face opening
-          skull(-0.006, -0.005, 0.12, 0.15, 0.114); comb(-0.02, 0.143, 0.1); neck(-0.1, 0.13, 0.07);
-          ball(P.hmSlit, at(0.106, -0.035), 0.012, 0.055, 0.024, hq); ball(P.hmSlit2, at(0.1, 0.03), 0.012, 0.022, 0.058, hq);
-          dot(0, at(0.04, 0.0, -0.11)); dot(1, at(0.04, 0.0, 0.11));
         }
         else if (hm === "fencing" || hm === "fencingoverlay") { // modern HEMA mask: a domed wire mesh over the face,
           // a padded rim where it meets the head, a padded bib hanging over the throat
@@ -820,9 +1144,6 @@
             ball(P.hmCross, at(-0.03, 0.02), 0.115, 0.141, 0.016, hq);
             ball(P.hmTail, at(-0.128, 0.0), 0.03, 0.085, 0.08, hq); // the thick pad at the back of the head
           } }
-        else if (hm === "burgonet") { dome(); ball(P.hmComb, at(-0.01, 0.13), 0.1, 0.06, 0.008, hq); ball(P.hmPeak, at(0.1, 0.045), 0.06, 0.008, 0.1, hq);
-          for (const [k, sg] of [["hmCheekL", -1], ["hmCheekR", 1]]) ball(P[k], at(0.03, -0.04, sg * 0.1), 0.06, 0.075, 0.012, hq);
-          ball(P.hmTail, at(-0.1, 0), 0.06, 0.045, 0.11, hq); }
         else if (hm === "kabuto" || hm === "oni") { dome(); neck(0.04, 0.15, 0.09, -0.07); kuwa(); /* the shikoro (neck guard) sits back, clear of the eyes */ if (hm === "kabuto") ball(P.hmPeak, at(0.1, 0.05), 0.05, 0.006, 0.09, hq);
           else { ball(P.hmFace, at(0.06, -0.035), 0.072, 0.085, 0.086, hq); eyes(0.125, 0.025, 0.035); ball(P.hmMouth, at(0.125, -0.07), 0.008, 0.012, 0.045, hq);
             for (const [k, sg] of [["hmBrowL", -1], ["hmBrowR", 1]]) ball(P[k], at(0.118, 0.055, sg * 0.04), 0.015, 0.013, 0.035, sideRot(hq, sg * 0.4)); } }
@@ -853,16 +1174,18 @@
         o.position.copy(c); o.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(a, b, n)); o.scale.set(r * 1.15, r * 0.85, 0.014); };
       const ap = lk.armourParts;
       if (ap) {
-        if (ap.gorget) frame(P.arGorget, s.neck.clone().addScaledVector(s.spine, -0.035), s.fwd, s.right.clone().negate(), s.spine, 0.085, 0.085, 0.11);
-        if (ap.ridge) ball(P.arRidge, chestBase.clone().addScaledVector(s.spine, 0.2).addScaledVector(s.fwd, 0.118), 0.012, 0.16, 0.01, qChest);
+        if (ap.gorget) frame(P.arGorget, s.neck, s.fwd, s.spine, s.right, 1, 1, 1);
+        if (ap.cuirass) for (const k of ["arCuirass", "arKeel"]) { P[k].position.copy(P.chest.position); P[k].quaternion.copy(P.chest.quaternion); P[k].scale.copy(P.chest.scale); }
+        else if (ap.ridge) ball(P.arRidge, chestBase.clone().addScaledVector(s.spine, 0.2).addScaledVector(s.fwd, 0.118), 0.012, 0.16, 0.01, qChest);
         for (const [k, sg] of [["L", -1], ["R", 1]]) {
           const sh = s["sh" + k], arm = s["arm" + k], out = s.right.clone().multiplyScalar(sg);
-          const big = ap.pauld === "milanese" && k === "L" ? 1.3 : 1;
-          if (P["arPauld" + k].visible) {
-            ball(P["arPauld" + k], sh.clone().addScaledVector(out, 0.015).addScaledVector(s.spine, 0.02), 0.085 * big, 0.07 * big, 0.08 * big, qChest);
-            ball(P["arLame" + k], sh.clone().addScaledVector(out, 0.03).addScaledVector(s.spine, -0.06), 0.07 * big, 0.04, 0.075 * big, qChest);
+          const big = ap.pauld === "milanese" && k === "L" ? 1.22 : 1;
+          if (P["arPauld" + k].visible) { // the cap stays on top of the shoulder; the lames follow the upper arm part of the way
+            const ya = s.spine.clone().addScaledVector(arm.joint.clone().sub(sh).normalize(), -0.6).normalize();
+            const xa = s.fwd.clone().addScaledVector(ya, -s.fwd.dot(ya)).normalize();
+            for (const pk of ["arPauld" + k, "arPauldK" + k]) frame(P[pk], sh.clone().addScaledVector(out, 0.012), xa, ya, xa.clone().cross(ya), big, big, big);
           }
-          if (P["arSode" + k].visible) ball(P["arSode" + k], sh.clone().addScaledVector(out, 0.075).addScaledVector(s.spine, -0.09), 0.085, 0.1, 0.012, qChest);
+          if (P["arSode" + k].visible) frame(P["arSode" + k], sh.clone().addScaledVector(out, 0.058).addScaledVector(s.spine, 0.012), s.spine.clone().cross(out), s.spine, out, 1, 1, 1);
           if (ap.couter) {
             const up = arm.joint.clone().sub(sh), fo = arm.end.clone().sub(arm.joint);
             let hinge = up.clone().cross(fo); if (hinge.lengthSq() < 1e-6) hinge = out.clone(); hinge.normalize(); if (hinge.dot(out) < 0) hinge.negate();
